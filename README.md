@@ -1,33 +1,116 @@
-# Wakapi Teams
+<p align="center">
+  <img src=".github/assets/wordmark.svg" width="390" alt="Wakapi Teams">
+</p>
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/infolab-dev/wakapi-teams?color=6554df"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/infolab-dev/wakapi-teams?logo=go"></a>
+  <a href="package.json"><img alt="React" src="https://img.shields.io/badge/React-19-20232a?logo=react"></a>
+  <a href="compose.yaml"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&amp;logoColor=white"></a>
+  <a href="https://github.com/infolab-dev/wakapi-teams/commits/main"><img alt="Latest commit" src="https://img.shields.io/github/last-commit/infolab-dev/wakapi-teams"></a>
+</p>
+<h3 align="center">Self-hosted team dashboards for Wakapi</h3>
+<p align="center">
+  <a href="https://teams.example.org">Sign in</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#api">API</a> ·
+  <a href="docs/operations.ru.md">Документация</a> ·
+  <a href="https://github.com/infolab-dev/wakapi-teams/issues">Issues</a>
+</p>
+<p align="center">
+  <img src=".github/assets/dashboard.png" width="900" alt="A sample team dashboard showing active hours, AI usage and activity by day">
+  <br><sub>Example data · The dashboard interface is in Russian.</sub>
+</p>
 
-Командная аналитика для собственного сервера Wakapi. [Требования](docs/requirements.md) · [Архитектура](docs/architecture.md) · [План](docs/plan.md).
+Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wakapi). Keep your existing editor plugins and heartbeat endpoint. Teams reads a limited database view and stores membership, consent and report settings in its own PostgreSQL database.
 
-Для сборки нужны Go 1.24+, Node 22 и npm. Команда sh ops/build.sh выполняет тесты и собирает teams для Linux amd64. Для запуска задайте DB_PASSWORD случайной hex-строкой в .env с правами 0600 и выполните docker compose up -d --wait. Статус на http://127.0.0.1:13001/api/health содержит SHA.
+<a id="features"></a>
+## 🚀 Features
 
-Выпуск из чистой ветки main через sh ops/release.sh использует SSH-хост из TEAMS_SSH_HOST и заранее созданный каталог из TEAMS_DEPLOY_PATH с .env. Для отката на сервере из этого каталога используйте sudo docker compose --env-file .env -f releases/<SHA>/compose.yaml up -d --wait и переключите ссылку current на проверенный выпуск. БД сохраняется в именованном томе. Проверяйте совместимость схемы.
+- **Consent and roles.** Invite by Wakapi username. Members choose which projects to share and whether leads and observers can see their activity.
+- **Team activity.** Compare periods, filter by person or project and explore languages, editors and daily activity.
+- **AI analytics.** Review model usage, token coverage and line changes. Set dated prices to estimate costs.
+- **Git insights.** Inspect commit volume, merges and time to first review for a configured repository.
+- **Reports.** Save personal filters and goals, download CSV or read scheduled summaries inside Teams.
 
-Укажите в .env OWNER (логин администратора Wakapi), WAKAPI_URL (HTTPS-адрес Wakapi без конечного слеша), PUBLIC_URL (точный HTTPS origin Teams). Вход возможен только с действующим ключом этого сервера. Приглашение вводится по точному логину и появится после входа в Teams. Учётную запись в Wakapi создают отдельно. Не переиспользуйте логины удалённых пользователей. Ключи не сохраняются, сессии действуют до выхода или 12 часов.
+<a id="setup"></a>
+## 📦 Setup
 
-Для источника нужен Wakapi 2.20.0 в сети wakapi_default с контейнером wakapi-db-1. Создайте роль teams_reader с LOGIN, случайным hex-паролем и лимитом 8 подключений. Выполните ops/source.sql в базе wakapi, укажите READER_PASSWORD в .env Teams. Перед изменением схемы источника проверьте зависимости представления. У команды собственная БД. Контейнер приложения подключён к обеим сетям.
+The default deployment targets Linux amd64, Docker Compose, Go 1.24+ and Node.js 22. It expects a PostgreSQL-backed Wakapi 2.20.0 installation with a Docker network named `wakapi_default` and database host `wakapi-db-1`. Adjust [compose.yaml](compose.yaml) for other names.
 
-GET /api/report?team=1&days=7 возвращает сгруппированные данные. Диапазон 1–90 дней по UTC+7. Владелец видит свою историю и данные коллег с момента вступления. Обычный участник видит только свою статистику с момента согласия. Секунды интервала относятся к предыдущему событию, обрезаются на полуночи и исключаются при простое более 120 секунд. Сессии не вычитают параллельную работу разных людей. Доступ к выгруженным CSV контролирует получатель.
+### 1. Prepare the source
 
-Сравнение использует предыдущие N полных календарных дней, текущий день ещё не завершён. Входные, выходные и кэшированные токены суммируются отдельно по событиям. Изменения строк — сумма модулей переданных изменений. Прочерк не означает доказанное отсутствие использования ИИ. Команда не видит исходные тексты и промпты.
+Clone this repository. From its root, connect to **the existing Wakapi database** as its owner. Create a dedicated role once, set a random hex password at the prompt, then load the [read-only view](ops/source.sql).
 
-Организация группирует команды по имени внутри одной установки. Граница прав — команда. Владелец назначает роль при приглашении. Для её замены потребуется отзыв и новое согласие. Руководитель приглашает участников. Наблюдатель не передаёт собственную активность. Обе роли видят только статистику, отдельно открытую им с момента разрешения. Участник может ограничить проекты точными именами через запятую. Обновление списка распространяется на уже доступный период. Журнал последних 50 действий доступен владельцу и удаляется вместе с командой.
+```sh
+git clone https://github.com/infolab-dev/wakapi-teams.git
+cd wakapi-teams
+docker exec -it wakapi-db-1 psql -U wakapi -d wakapi
+```
 
-Личные подборки фильтров и целей хранятся на сервере отдельно для каждой команды и учётной записи. Удаление членства удаляет подборки. При открытии сохранённого отчёта заново действуют текущие права. Рейтинг виден только в рамках доступной статистики.
+```sql
+CREATE ROLE teams_reader LOGIN CONNECTION LIMIT 8;
+\password teams_reader
+\q
+```
 
-PUBLIC_REPOSITORY необязателен. Формат github:owner/repo или gitlab:group/repo, только github.com и gitlab.com без токена. Только владелец может запросить сводку. Вызов синхронный, без фонового импорта или записи в Git. Лимит — первые 100 коммитов основной ветки и 100 новых PR/MR, для первых пяти учитывается первое стороннее ревью GitHub или несистемный комментарий GitLab. Фильтр ботов эвристический, у коммитов GitLab может не быть логина. Обработка не сопоставляет авторов с профилями Wakapi.
+```sh
+docker exec -i wakapi-db-1 psql -X -1 -v ON_ERROR_STOP=1 -U wakapi -d wakapi < ops/source.sql
+cp .env.example .env
+chmod 600 .env
+```
 
-Владелец задаёт тарифы в USD за миллион токенов по модели и дате начала действия. Берётся последняя версия на дату строки. Предполагается, что входные токены включают кэш. Покрытие считается по событиям с токенами. Отсутствующие тарифы и пустые метрики не превращаются в нулевые расходы.
+### 2. Configure the instance
 
-Расписание выпускает внутри Teams ссылки на вчерашний день или предыдущую полную неделю по понедельникам, проверка каждые 15 минут. Хранятся границы периода, без копирования статистики. При открытии права проверяются заново. В интерфейсе до 12 последних выпусков. После простоя восстанавливается последний период. Выпуски удаляются через 90 дней, аудит через 180. Эти правила не затрагивают хранилище Wakapi.
+| Variable | Value |
+|---|---|
+| `OWNER` | Existing Wakapi username allowed to create teams |
+| `WAKAPI_URL` | Trusted Wakapi HTTPS origin used to validate keys |
+| `PUBLIC_URL` | Exact Teams HTTPS origin, without a trailing slash |
+| `DB_PASSWORD` | New random hex password for the Teams database |
+| `READER_PASSWORD` | Password set for the source role above |
+| `PUBLIC_REPOSITORY` | Optional public GitHub or GitLab repository, e.g. `github:owner/repo` |
 
-GET /api/v1/report?team=ID&days=7 с заголовком Authorization: Bearer TOKEN выдаёт JSON уровня владельца для одной команды. Без write-доступа. Для предыдущего периода добавьте period=previous. Владелец может выпустить или отозвать один токен на команду. В базе только хеш. Никакие данные автоматически во внешние чаты не передаются.
+Use separate passwords, for example two independent runs of `openssl rand -hex 32`. Keep the environment file outside version control.
 
-## Проверки
+### 3. Build and start
 
-- sh ops/build.sh — проверка Go, JS и сборка.
-- sh ops/check-db.sh — PostgreSQL в каталоге временных файлов через закрытый Unix socket. Добавьте в PATH каталог bin PostgreSQL. Синтетические пользователи проверяют границы команд, согласие и отзыв, фильтрацию проектов, 50 запросов к 10 000 событий и восстановление тестового дампа.
-- TEAMS_SMOKE=1 node ops/browser.mjs — тест установленного сервиса в отдельном Chrome с ключом владельца из ~/.wakatime.cfg. Создаёт временную команду и удаляет её после проверки. Требует данных ИИ в течение последних семи дней. Не запускайте на чужих установках.
+```sh
+sh ops/build.sh
+docker compose up -d --wait
+curl -fsS http://127.0.0.1:13001/api/health
+```
+
+Proxy your Teams HTTPS origin to that loopback port. Preserve the Host and Origin headers. Authentication uses a Secure cookie. Sign in with the owner's Wakapi API key, create a team and invite an existing user. Teams does not store that key.
+
+<a id="api"></a>
+## 🔌 API and exports
+
+Owners can issue a read-only token for one team in **Расписание и доступ к API**. It expires after 30 days and can be revoked sooner.
+
+```sh
+curl -fsS -H "Authorization: Bearer $TEAMS_TOKEN" \
+  "$PUBLIC_URL/api/v1/report?team=$TEAM_ID&days=7"
+```
+
+Use 1–90 days and add `&period=previous` for the prior period. Reports use UTC+7. CSV downloads reflect the selected filters.
+
+## ❓ FAQ
+
+**Do I need a WakaTime subscription?** No. Your clients continue to send activity to Wakapi.
+
+**Why do totals differ from Wakapi?** Teams counts gaps of up to 120 seconds between consecutive events, clips intervals at midnight and applies sharing rules. These estimates describe activity and should not be used as a measure of productivity.
+
+**What can the service read?** The database view exposes project and activity metadata for the installation. The app enforces membership and sharing restrictions. File paths, source code and prompt contents are excluded from the view. Treat the service host as trusted infrastructure.
+
+## 🧪 Development
+
+See [Contributing](CONTRIBUTING.md), [architecture](docs/architecture.md), [requirements](docs/requirements.md) and the [roadmap](docs/plan.md).
+
+## 🙏 Acknowledgments
+
+Thanks to [Wakapi](https://github.com/muety/wakapi) and the [WakaTime plugin community](https://github.com/wakatime) for the tracking ecosystem.
+
+## 📄 License
+
+[MIT](LICENSE) · Wakapi Teams contributors. Upstream projects retain their own licenses.
