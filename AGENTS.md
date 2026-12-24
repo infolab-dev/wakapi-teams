@@ -1,0 +1,56 @@
+# Wakapi Teams
+
+These instructions apply to the whole repository. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+and [the architecture guide](docs/architecture.md) before changing the design.
+
+## Project layout
+
+- `cmd/teams` builds one Go binary. Its default mode serves the Gin API and embedded React app.
+  The `migrate` and `worker` commands run database migrations and River jobs separately.
+- `internal/httpapi` owns routes, sessions and access checks. Keep the route definitions
+  and [OpenAPI contract](docs/openapi.yaml) in sync.
+- `internal/analytics` calculates reports. Keep time windows, consent boundaries and
+  project filters consistent across interactive and scheduled reports.
+- `internal/git` contains provider adapters. Use mocked responses for provider tests.
+- `internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
+- `web/` contains React components, styles and calculation helpers. Edit sources directly.
+  The build generates `web/dist/` and the root `teams` binary. Keep both out of commits.
+
+## Data and access
+
+- Teams owns its PostgreSQL database. Read Wakapi activity only through the restricted
+  source view. Never run Teams migrations against the Wakapi database.
+- Add numbered Goose migrations in `db/migrations/`. Preserve applied migrations and
+  check upgrades from the previous schema as well as fresh installs.
+- Edit SQL in `db/queries/`, run `sqlc generate` and `sqlc diff`, and commit the generated
+  changes in `internal/store/` with their source. Use parameterized queries with pgx.
+- Check team membership, role and consent on the server. Test denied requests, access
+  across teams and revocation. Preserve same-origin checks and secure session cookies.
+- Resolve Git destinations from operator configuration. Verify ownership before cache
+  access. Keep cached summaries isolated by team, source, credentials and period.
+- Use synthetic fixtures. Keep credentials, cookies, private repository names, real
+  activity, personal paths and deployment details out of commits, logs and screenshots.
+  Document new settings with placeholders in `.env.example`.
+
+## Local verification
+
+Run commands from the repository root. Use the Go version in `go.mod`, Node.js 22
+and npm. Install PostgreSQL command-line tools for database checks.
+
+- Format changed Go files with `gofmt`. Follow the existing style for JSX and JavaScript.
+- Run `sh ops/build.sh` for code changes. It installs locked frontend dependencies,
+  builds assets, checks cost calculations, runs Go tests and vet, and builds for Linux amd64.
+- Run `sh ops/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates
+  a temporary local cluster and tests isolation, migrations, background work and restore.
+- Run `go test -race ./...` for concurrency changes. For UI changes, check desktop
+  and mobile layouts with synthetic data. Use `node ops/preview.mjs` to refresh the preview.
+- For documentation-only changes, check referenced paths and commands and run
+  `git diff --cached --check` after staging.
+
+## Delivery
+
+Keep changes focused. Review the staged diff for unrelated files and sensitive data.
+Report the checks performed and any gaps. Follow the requested branch and release workflow.
+`ops/release.sh` publishes code and changes a running deployment. `ops/browser.mjs`
+uses live credentials and creates temporary data. Run these scripts only for authorized
+release or live verification tasks.
