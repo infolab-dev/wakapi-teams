@@ -1,10 +1,11 @@
 package httpapi
 
 import (
-	"context"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
+
 	"crypto/rand"
 	"crypto/sha256"
-	_ "embed"
+
 	"encoding/base64"
 	"encoding/json"
 	"github.com/jackc/pgx/v5"
@@ -15,9 +16,6 @@ import (
 	"strings"
 	"time"
 )
-
-//go:embed schema.sql
-var schema string
 
 const cookieName = "__Host-teams"
 
@@ -59,12 +57,12 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token := base64.RawURLEncoding.EncodeToString(secret)
-	_, e = a.db.Exec(r.Context(), "INSERT INTO sessions VALUES($1,$2,now()+interval '12 hours')", digest(token), info.Data.ID)
+	e = store.New(a.db).CreateSession(r.Context(), store.CreateSessionParams{Digest: digest(token), Username: info.Data.ID})
 	if e != nil {
 		problem(w, 503)
 		return
 	}
-	a.db.Exec(r.Context(), "DELETE FROM sessions WHERE expires<=now()")
+
 	setCookie(w, token, 43200)
 	send(w, 200, true)
 }
@@ -77,8 +75,7 @@ func (a *app) session(r *http.Request) (string, []byte, error) {
 		return "", nil, pgx.ErrNoRows
 	}
 	d := digest(c.Value)
-	var user string
-	e = a.db.QueryRow(r.Context(), "SELECT username FROM sessions WHERE digest=$1 AND expires>now()", d).Scan(&user)
+	user, e := store.New(a.db).SessionUser(r.Context(), d)
 	return user, d, e
 }
 func (a *app) me(w http.ResponseWriter, r *http.Request, user string) {
@@ -109,7 +106,7 @@ type change struct {
 
 func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
 	var c change
-	if decode(r, &c) != nil {
+	if decode(r, &c) != nil || c.Team < 0 || c.Team > 2147483647 {
 		problem(w, 400)
 		return
 	}
@@ -143,7 +140,7 @@ func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
 		if c.Action == "privacy" || c.Action == "accept" || c.Action == "share" || c.Action == "unshare" {
 			target = u
 		}
-		_, e = tx.Exec(r.Context(), "INSERT INTO audit(team,actor,action,target) VALUES($1,$2,$3,$4)", c.Team, u, c.Action, target)
+		e = store.New(tx).LogAction(r.Context(), store.LogActionParams{Team: int32(c.Team), Actor: u, Action: c.Action, Target: target})
 		if e != nil {
 			problem(w, 503)
 			return
@@ -194,4 +191,3 @@ func mutation(c change, u string) (string, []any) {
 	}
 	return "", nil
 }
-func (a *app) migrate() error { _, e := a.db.Exec(context.Background(), schema); return e }

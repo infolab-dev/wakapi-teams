@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"github.com/infolab-dev/wakapi-teams/internal/response"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -108,7 +109,7 @@ func (a *app) routes() http.Handler {
 	private.GET("/git", member(a.gitReport))
 	private.GET("/report", member(a.report))
 	private.POST("/logout", func(c *gin.Context) {
-		_, e := a.db.Exec(c.Request.Context(), "DELETE FROM sessions WHERE digest=$1", c.MustGet("digest").([]byte))
+		e := store.New(a.db).EndSession(c.Request.Context(), c.MustGet("digest").([]byte))
 		if e != nil {
 			problem(c.Writer, 503)
 			return
@@ -131,10 +132,7 @@ func (a *app) routes() http.Handler {
 func Serve(ctx context.Context, c config.Config, db, src *pgxpool.Pool, version string) error {
 	gin.SetMode(gin.ReleaseMode)
 	a := app{db: db, source: src, cfg: c, version: version}
-	if a.migrate() != nil {
-		return errors.New("migration failed")
-	}
-	go a.worker(ctx)
+
 	server := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.ListenAndServe() }()

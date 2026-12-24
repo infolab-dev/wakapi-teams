@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/infolab-dev/wakapi-teams/internal/analytics"
 	"github.com/infolab-dev/wakapi-teams/internal/git"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -14,8 +15,11 @@ import (
 func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
 	q := r.URL.Query()
 	id, _ := strconv.Atoi(q.Get("team"))
-	var ok bool
-	if a.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2)", id, user).Scan(&ok) != nil || !ok {
+	if id < 1 || id > 2147483647 {
+		problem(w, 403)
+		return
+	}
+	if ok, err := store.New(a.db).IsOwner(r.Context(), store.IsOwnerParams{ID: int32(id), OwnerName: user}); err != nil || !ok {
 		problem(w, 403)
 		return
 	}

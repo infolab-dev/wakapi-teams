@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
+	"github.com/infolab-dev/wakapi-teams/db"
 	"github.com/infolab-dev/wakapi-teams/internal/config"
 	"github.com/infolab-dev/wakapi-teams/internal/httpapi"
+	"github.com/infolab-dev/wakapi-teams/internal/jobs"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"log/slog"
 	"net/http"
@@ -34,6 +37,31 @@ func main() {
 	}
 }
 func run(ctx context.Context) error {
+	if len(os.Args) > 1 {
+		dsn := os.Getenv("DATABASE_URL")
+		if dsn == "" {
+			return httpapi.ErrDB
+		}
+		pool, err := pgxpool.New(ctx, dsn)
+		if err != nil {
+			return httpapi.ErrDB
+		}
+		defer pool.Close()
+		switch os.Args[1] {
+		case "migrate":
+			if db.Migrate(ctx, pool) != nil {
+				return errors.New("database migration failed")
+			}
+			slog.Info("migrations applied", "version", version)
+		case "worker":
+			if jobs.Run(ctx, pool) != nil {
+				return errors.New("worker failed")
+			}
+		default:
+			return errors.New("unknown command")
+		}
+		return nil
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return err

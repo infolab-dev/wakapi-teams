@@ -1,4 +1,15 @@
 name: wakapi-teams
+x-backend: &backend
+  image: gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 30s
+  volumes:
+    - ./teams:/teams:ro
+  environment: &database
+    DATABASE_URL: postgres://teams:${DB_PASSWORD}@wakapi-teams-db-1/teams?sslmode=disable
 services:
   db:
     image: postgres:17
@@ -14,27 +25,32 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
-  app:
-    image: alpine:3.22
-    networks: [default, wakapi]
-    user: "65532:65532"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    restart: unless-stopped
+  migrate:
+    <<: *backend
+    command: ["/teams", "migrate"]
     depends_on:
       db:
         condition: service_healthy
+  worker:
+    <<: *backend
+    command: ["/teams", "worker"]
+    restart: unless-stopped
+    depends_on: &ready
+      migrate:
+        condition: service_completed_successfully
+  app:
+    <<: *backend
+    networks: [default, wakapi]
+    restart: unless-stopped
+    depends_on: *ready
     environment:
+      <<: *database
       PUBLIC_REPOSITORY: ${PUBLIC_REPOSITORY:-}
       GIT_SOURCES: ${GIT_SOURCES:-[]}
       OWNER: ${OWNER:?required}
       WAKAPI_URL: ${WAKAPI_URL:?required}
       PUBLIC_URL: ${PUBLIC_URL:?required}
       SOURCE_URL: postgres://teams_reader:${READER_PASSWORD:?required}@wakapi-db-1/wakapi?sslmode=disable&pool_max_conns=5
-      DATABASE_URL: postgres://teams:${DB_PASSWORD}@wakapi-teams-db-1/teams?sslmode=disable
-    volumes:
-      - ./teams:/teams:ro
     command: ["/teams"]
     ports: ["127.0.0.1:13001:8080"]
     healthcheck:

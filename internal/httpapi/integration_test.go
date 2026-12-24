@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	migrations "github.com/infolab-dev/wakapi-teams/db"
 	"github.com/infolab-dev/wakapi-teams/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/internal/jobs"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http/httptest"
 	"os"
@@ -29,11 +31,33 @@ func TestIsolation(t *testing.T) {
 		t.Fatal("expected isolated database")
 	}
 	a := app{db: db, source: db}
-	if e = a.migrate(); e != nil {
+	if e = migrations.Migrate(ctx, db); e != nil {
 		t.Fatal(e)
 	}
-	if e = a.migrate(); e != nil {
+	if e = migrations.Migrate(ctx, db); e != nil {
 		t.Fatal(e)
+	}
+	workerCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- jobs.Run(workerCtx, db) }()
+	for {
+		var complete bool
+		if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM river_job WHERE kind='teams_maintenance' AND state='completed')").Scan(&complete); err != nil {
+			t.Fatal(err)
+		}
+		if complete {
+			break
+		}
+		select {
+		case err := <-done:
+			t.Fatalf("worker exited before completion: %v", err)
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 	_, e = db.Exec(ctx, `
  SET TIME ZONE 'UTC';

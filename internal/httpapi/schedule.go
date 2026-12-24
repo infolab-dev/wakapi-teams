@@ -1,15 +1,14 @@
 package httpapi
 
 import (
-	"context"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
+
 	"crypto/rand"
 	"encoding/base64"
 
-	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 )
 
 func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
@@ -56,7 +55,7 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 		problem(w, 403)
 		return
 	}
-	if d.Action == "schedule" && a.schedule() != nil {
+	if d.Action == "schedule" && store.New(a.db).CreateEditions(r.Context()) != nil {
 		problem(w, 503)
 		return
 	}
@@ -65,39 +64,14 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 func (a *app) scheduledReport(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(r.URL.Query().Get("team"))
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || len(token) != 43 {
+	if !ok || id < 1 || id > 2147483647 || len(token) != 43 {
 		problem(w, 401)
 		return
 	}
-	var owner string
-	e := a.db.QueryRow(r.Context(), "SELECT owner_name FROM teams JOIN integrations ON team=id WHERE id=$1 AND digest=$2 AND expires>now()", id, digest(token)).Scan(&owner)
+	owner, e := store.New(a.db).IntegrationOwner(r.Context(), store.IntegrationOwnerParams{ID: int32(id), Digest: digest(token)})
 	if e != nil {
 		problem(w, 401)
 		return
 	}
 	a.report(w, r, owner)
-}
-func (a *app) schedule() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_, err := a.db.Exec(ctx, `INSERT INTO editions(team,ending,days)
- SELECT team,CASE WHEN cadence=7 THEN date_trunc('week',now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date ELSE (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date END,cadence
- FROM integrations WHERE cadence>0 ON CONFLICT DO NOTHING;
- DELETE FROM editions WHERE ending<current_date-90;
- DELETE FROM sessions WHERE expires<=now();
- UPDATE integrations SET digest=null,expires=null WHERE expires<=now();
- DELETE FROM audit WHERE created<now()-interval '180 days';`)
-	return err
-}
-func (a *app) worker(ctx context.Context) {
-	for {
-		if a.schedule() != nil {
-			slog.Error("schedule unavailable")
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(15 * time.Minute):
-		}
-	}
 }

@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"github.com/infolab-dev/wakapi-teams/internal/response"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http"
 	"strconv"
@@ -47,7 +48,7 @@ func (a Service) Report(w http.ResponseWriter, r *http.Request, user string) {
 	ctx := r.Context()
 	id, _ := strconv.Atoi(r.URL.Query().Get("team"))
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
-	if id <= 0 || days < 1 || days > 90 {
+	if id <= 0 || id > 2147483647 || days < 1 || days > 90 {
 		response.Problem(w, 400)
 		return
 	}
@@ -71,8 +72,7 @@ func (a Service) Report(w http.ResponseWriter, r *http.Request, user string) {
 		start = end.AddDate(0, 0, -days)
 	}
 	// A delegated viewer can only see contributions after explicit consent.
-	var viewer string
-	e := a.DB.QueryRow(ctx, "SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL", id, user).Scan(&viewer)
+	viewer, e := store.New(a.DB).MemberRole(ctx, store.MemberRoleParams{Team: int32(id), Username: user})
 	if e != nil {
 		response.Problem(w, 403)
 		return

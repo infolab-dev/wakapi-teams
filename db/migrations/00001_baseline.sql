@@ -1,3 +1,4 @@
+-- +goose Up
 CREATE TABLE IF NOT EXISTS sessions (
  digest bytea PRIMARY KEY, username text NOT NULL, expires timestamptz NOT NULL
 );
