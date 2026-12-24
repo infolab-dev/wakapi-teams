@@ -272,3 +272,24 @@ section p {
 .metrics + p {
   font-size: 13px;
 }
+details {
+  border-bottom: 1px solid #e3e6f1;
+  padding: 14px 0;
+  margin-bottom: 14px;
+}
+summary {
+  cursor: pointer;
+  color: #5843cd;
+  font-weight: 600;
+}
+details form,
+details input {
+  margin: 12px 0;
+}
+details label input {
+  display: block;
+  width: 100%;
+}
+details button {
+  margin: 6px 8px 6px 0;
+}

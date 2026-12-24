@@ -19,9 +19,9 @@ func window(now time.Time, days int) (time.Time, time.Time) {
 }
 
 const activitySQL = `
-WITH members AS (SELECT * FROM unnest($1::text[], $2::timestamp[]) m(username,since)),
+WITH members AS (SELECT * FROM unnest($1::text[], $2::timestamp[], $5::text[]) m(username,since,scope)),
 ordered AS (
- SELECT user_id, time, project,editor,language,category,ai_model,ai_input_tokens,ai_output_tokens,ai_cached_input_tokens,ai_line_changes,human_line_changes,
+ SELECT scope,user_id, time, project,editor,language,category,ai_model,ai_input_tokens,ai_output_tokens,ai_cached_input_tokens,ai_line_changes,human_line_changes,
  lead(time) over(partition by user_id order by time,id) AS following
  FROM teams_stats.events JOIN members ON username=user_id
  WHERE time >= $3 AND time >= since AND time < $4
@@ -29,7 +29,7 @@ ordered AS (
  SELECT *, (time + interval '7 hours')::date AS local_day,
  CASE WHEN following - time <= interval '120 seconds' THEN
  extract(epoch from least(following,date_trunc('day',time+interval '7 hours')+interval '17 hours')-time) ELSE 0 END AS duration
- FROM ordered)
+ FROM ordered WHERE scope='*' OR project=ANY(string_to_array(scope,',')))
  SELECT user_id,local_day::text,coalesce(nullif(project,''),'Без проекта'),
  coalesce(nullif(editor,''),'Не указан'),coalesce(nullif(language,''),'Не указан'),
  coalesce(category,''),round(sum(duration))::bigint,count(*),
@@ -53,22 +53,34 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 		end = start
 		start = start.AddDate(0, 0, -days)
 	}
-	// Only the owner sees other members. Pending invitations never grant access.
-	rows, e := a.db.Query(ctx, `SELECT m.username, m.joined, t.owner_name=m.username
- FROM members m JOIN teams t ON t.id=m.team WHERE t.id=$1 AND m.joined IS NOT NULL
- AND (t.owner_name=$2 OR m.username=$2) ORDER BY m.username`, id, user)
+	// A delegated viewer can only see contributions after explicit consent.
+	var viewer string
+	e := a.db.QueryRow(ctx, "SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL", id, user).Scan(&viewer)
+	if e != nil {
+		problem(w, 403)
+		return
+	}
+	rows, e := a.db.Query(ctx, `SELECT m.username,
+ CASE WHEN t.owner_name=$2 OR m.username=$2 THEN m.joined ELSE greatest(m.joined,m.delegated_at) END,
+ t.owner_name=m.username AND m.username=$2,m.projects
+ FROM members m JOIN teams t ON t.id=m.team
+ JOIN members v ON v.team=m.team AND v.username=$2 AND v.joined IS NOT NULL
+ WHERE t.id=$1 AND m.joined IS NOT NULL AND m.role<>'viewer'
+ AND (t.owner_name=$2 OR m.username=$2 OR (v.role IN ('viewer','lead') AND m.delegated_at IS NOT NULL))
+ ORDER BY m.username`, id, user)
 	if e != nil {
 		problem(w, 503)
 		return
 	}
 	defer rows.Close()
 	names := []string{}
+	scopes := []string{}
 	since := []time.Time{}
 	for rows.Next() {
-		var name string
+		var name, scope string
 		var joined time.Time
 		var owner bool
-		if rows.Scan(&name, &joined, &owner) != nil {
+		if rows.Scan(&name, &joined, &owner, &scope) != nil {
 			problem(w, 503)
 			return
 		}
@@ -76,17 +88,18 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 			joined = start
 		}
 		names = append(names, name)
+		scopes = append(scopes, scope)
 		since = append(since, joined.UTC())
 	}
 	if rows.Err() != nil {
 		problem(w, 503)
 		return
 	}
-	if len(names) == 0 {
+	if len(names) == 0 && viewer != "viewer" {
 		problem(w, 403)
 		return
 	}
-	events, e := a.source.Query(ctx, activitySQL, names, since, start, end)
+	events, e := a.source.Query(ctx, activitySQL, names, since, start, end, scopes)
 	if e != nil {
 		problem(w, 502)
 		return

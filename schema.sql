@@ -9,3 +9,11 @@ CREATE TABLE IF NOT EXISTS members (
  team int REFERENCES teams ON DELETE CASCADE, username text NOT NULL,
  joined timestamptz, PRIMARY KEY(team,username)
 );
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS organization text NOT NULL DEFAULT 'Основная';
+ALTER TABLE members ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'member' CHECK(role in ('member','lead','viewer'));
+ALTER TABLE members ADD COLUMN IF NOT EXISTS projects text NOT NULL DEFAULT '*';
+ALTER TABLE members ADD COLUMN IF NOT EXISTS delegated_at timestamptz;
+CREATE TABLE IF NOT EXISTS audit (
+ id bigserial PRIMARY KEY,team int NOT NULL REFERENCES teams ON DELETE CASCADE,
+ actor text NOT NULL,action text NOT NULL,target text NOT NULL,created timestamptz DEFAULT now()
+);

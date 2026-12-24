@@ -120,8 +120,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 	case "GET /api/me":
 		var teams []byte
 		e = a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM
- (SELECT t.id,t.name,t.owner_name AS owner,m.joined,
- CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL) ORDER BY n.username)
+ (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
+ CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
+ CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
  FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
  FROM teams t JOIN members m ON t.id=m.team WHERE m.username=$1) x`, user).Scan(&teams)
 		if e == nil {
@@ -139,8 +140,8 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 }
 
 type change struct {
-	Action, Value string
-	Team          int
+	Action, Value, Role string
+	Team                int
 }
 
 func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
@@ -159,13 +160,34 @@ func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
 		problem(w, 403)
 		return
 	}
-	n, e := a.db.Exec(r.Context(), q, args...)
+	tx, e := a.db.Begin(r.Context())
+	if e != nil {
+		problem(w, 503)
+		return
+	}
+	defer tx.Rollback(r.Context())
+	n, e := tx.Exec(r.Context(), q, args...)
 	if e != nil {
 		problem(w, 500)
 		return
 	}
 	if n.RowsAffected() == 0 {
 		problem(w, 409)
+		return
+	}
+	if c.Action != "delete" && c.Action != "create" {
+		target := c.Value
+		if c.Action == "privacy" || c.Action == "accept" || c.Action == "share" || c.Action == "unshare" {
+			target = u
+		}
+		_, e = tx.Exec(r.Context(), "INSERT INTO audit(team,actor,action,target) VALUES($1,$2,$3,$4)", c.Team, u, c.Action, target)
+		if e != nil {
+			problem(w, 503)
+			return
+		}
+	}
+	if tx.Commit(r.Context()) != nil {
+		problem(w, 503)
 		return
 	}
 	send(w, 200, true)
@@ -177,12 +199,31 @@ func mutation(c change, u string) (string, []any) {
 			return `WITH t AS (INSERT INTO teams(name,owner_name) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id)
  INSERT INTO members(team,username,joined) SELECT id,$2,now() FROM t`, []any{c.Value, u}
 		}
+	case "org":
+		if c.Value != "" {
+			return "UPDATE teams SET organization=$3 WHERE id=$1 AND owner_name=$2", []any{c.Team, u, c.Value}
+		}
+	case "share", "unshare":
+		return "UPDATE members SET delegated_at=CASE WHEN $3 THEN now() ELSE NULL END WHERE team=$1 AND username=$2 AND joined IS NOT NULL AND role<>'viewer'", []any{c.Team, u, c.Action == "share"}
+	case "privacy":
+		if c.Value != "" {
+			return "UPDATE members SET projects=$3 WHERE team=$1 AND username=$2 AND joined IS NOT NULL", []any{c.Team, u, c.Value}
+		}
 	case "invite":
+		if c.Role == "" {
+			c.Role = "member"
+		}
+		if c.Role != "member" && c.Role != "lead" && c.Role != "viewer" {
+			return "", nil
+		}
 		if c.Value != "" && c.Value != u {
-			return `INSERT INTO members(team,username) SELECT id,$3 FROM teams WHERE id=$1 AND owner_name=$2 ON CONFLICT DO NOTHING`, []any{c.Team, u, c.Value}
+			return `INSERT INTO members(team,username,role) SELECT id,$3,$4 FROM teams t WHERE id=$1 AND (owner_name=$2 OR ($4='member' AND EXISTS(SELECT 1 FROM members WHERE team=t.id AND username=$2 AND joined IS NOT NULL AND role='lead'))) ON CONFLICT DO NOTHING`, []any{c.Team, u, c.Value, c.Role}
 		}
 	case "accept":
-		return "UPDATE members SET joined=now() WHERE team=$1 AND username=$2 AND joined IS NULL", []any{c.Team, u}
+		if c.Value == "" {
+			return "", nil
+		}
+		return "UPDATE members SET joined=now(),projects=$3 WHERE team=$1 AND username=$2 AND joined IS NULL", []any{c.Team, u, c.Value}
 	case "remove":
 		return `DELETE FROM members m USING teams t WHERE m.team=t.id AND t.id=$1 AND m.username=$3 AND m.username<>t.owner_name AND ($2=t.owner_name OR m.username=$2)`, []any{c.Team, u, c.Value}
 	case "delete":

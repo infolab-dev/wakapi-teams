@@ -1,3 +1,4 @@
+import { Access, History, roles } from "./access";
 import { Report } from "./report";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -65,6 +66,7 @@ function Field({ label, action, button, secret = false, disabled }) {
   );
 }
 function App() {
+  const [role, assign] = useState("member");
   const [me, set] = useState(),
     [err, error] = useState(""),
     [busy, wait] = useState(false),
@@ -126,7 +128,7 @@ function App() {
     own = t?.owner === me.user;
   const act = (action, value = "", team = t?.id) =>
     run(async () => {
-      await api("team", { action, value, team });
+      await api("team", { action, value, team, role: own ? role : "member" });
       await load();
     });
   return (
@@ -166,6 +168,7 @@ function App() {
               className={x === t ? "" : "light"}
               onClick={() => select(x.id)}
             >
+              {x.organization !== "Основная" ? x.organization + " / " : ""}
               {x.name}
               {!x.joined ? " · приглашение" : ""}
             </button>
@@ -181,14 +184,11 @@ function App() {
           <section>
             <h2>Приглашение от {t.owner}</h2>
             <p>
-              После вступления владелец увидит ваше активное время, названия
-              проектов, языки, редакторы и показатели ИИ с момента согласия.
-              Другие участники увидят ваш логин. Выход закроет доступ к
-              статистике.
+              Видны логин, время, проекты, редакторы, языки и показатели ИИ с
+              момента вступления. Выход закрывает доступ к новым запросам.
+              Скачанные CSV остаются у получателя.
             </p>
-            <button onClick={() => act("accept")}>
-              Принять и открыть статистику
-            </button>{" "}
+            <Access key={t.id} {...{ team: t, act, own }} />
             <button className="light" onClick={() => act("remove", me.user)}>
               Отклонить
             </button>
@@ -196,15 +196,30 @@ function App() {
         ) : (
           <>
             <Report
-              key={t.id + JSON.stringify(t.members)}
+              key={JSON.stringify(t)}
               team={t.id}
               api={api}
-              own={own}
+              own={own || t.role !== "member"}
             />
-            <section>
+            <section key={t.id}>
+              {t.role !== "viewer" && <Access {...{ team: t, act, own }} />}
+              {own && <History team={t} act={act} />}
               <div className="row">
                 <h2>Участники</h2>
                 {own && (
+                  <select
+                    aria-label="Роль приглашённого"
+                    value={role}
+                    onChange={(e) => assign(e.target.value)}
+                  >
+                    {Object.entries(roles).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {(own || t.role === "lead") && (
                   <Field
                     label="Логин Wakapi"
                     button="Пригласить"
@@ -220,7 +235,7 @@ function App() {
                     {x.user === t.owner
                       ? "Владелец"
                       : x.active
-                        ? "Участник"
+                        ? roles[x.role]
                         : "Ожидает ответа"}
                   </span>
                   {own && x.user !== me.user && (
