@@ -1,3 +1,4 @@
+import Schedule from "./schedule";
 import { Access, History, roles } from "./access";
 import { Report } from "./report";
 import React, { useState, useEffect } from "react";
@@ -207,7 +208,12 @@ function App() {
             />
             <section key={t.id}>
               {t.role !== "viewer" && <Access {...{ team: t, act, own }} />}
-              {own && <History team={t} act={act} />}
+              {own && (
+                <>
+                  <History team={t} act={act} />
+                  <Schedule t={t} api={api} refresh={load} />
+                </>
+              )}
               <div className="row">
                 <h2>Участники</h2>
                 {own && (

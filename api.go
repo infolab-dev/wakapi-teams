@@ -96,6 +96,10 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 405)
 		return
 	}
+	if r.Method == "GET" && r.URL.Path == "/api/v1/report" {
+		a.scheduledReport(w, r)
+		return
+	}
 	user, d, e := a.session(r)
 	if errors.Is(e, pgx.ErrNoRows) {
 		problem(w, 401)
@@ -125,6 +129,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		e = a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM
  (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
  (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=$1) AS views,
+ CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
+ CASE WHEN t.owner_name=$1 THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
+ CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(p ORDER BY effective DESC) FROM prices p WHERE p.team=t.id) END AS prices,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
  CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
@@ -134,6 +141,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teams), "admin": user == os.Getenv("OWNER")})
 			return
 		}
+	case "POST /api/integration":
+		a.integrate(w, r, user)
+		return
 	case "POST /api/price":
 		a.price(w, r, user)
 		return

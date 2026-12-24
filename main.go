@@ -70,6 +70,7 @@ func main() {
 	if a.migrate() != nil {
 		log.Fatal("migration failed")
 	}
+	go a.worker()
 	s := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(s.ListenAndServe())
 }

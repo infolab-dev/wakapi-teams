@@ -27,3 +27,11 @@ CREATE TABLE IF NOT EXISTS prices (
  effective date NOT NULL, input float8 NOT NULL, output float8 NOT NULL, cached float8 NOT NULL,
  PRIMARY KEY (team,model,effective)
 );
+CREATE TABLE IF NOT EXISTS integrations (
+ team int PRIMARY KEY REFERENCES teams ON DELETE CASCADE,
+ digest bytea UNIQUE,expires timestamptz, cadence int NOT NULL DEFAULT 0 CHECK(cadence IN (0,1,7))
+);
+CREATE TABLE IF NOT EXISTS editions (
+ team int REFERENCES teams ON DELETE CASCADE,
+ ending date NOT NULL,days int NOT NULL,PRIMARY KEY(team,ending,days)
+);

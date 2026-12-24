@@ -53,6 +53,20 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 		end = start
 		start = start.AddDate(0, 0, -days)
 	}
+	if x := r.URL.Query().Get("ending"); x != "" {
+		var allowed bool
+		if a.db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM editions e JOIN teams t ON t.id=e.team WHERE e.team=$1 AND t.owner_name=$2 AND ending::text=$3 AND days=$4)", id, user, x, days).Scan(&allowed) != nil || !allowed {
+			problem(w, 403)
+			return
+		}
+		d, e := time.Parse(time.DateOnly, x)
+		if e != nil {
+			problem(w, 400)
+			return
+		}
+		end = d.Add(-7 * time.Hour)
+		start = end.AddDate(0, 0, -days)
+	}
 	// A delegated viewer can only see contributions after explicit consent.
 	var viewer string
 	e := a.db.QueryRow(ctx, "SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL", id, user).Scan(&viewer)
