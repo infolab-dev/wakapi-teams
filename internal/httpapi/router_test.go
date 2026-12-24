@@ -14,7 +14,7 @@ func TestRouting(t *testing.T) {
 		method, path, body string
 		status             int
 	}{
-		{"GET", "/", "", 200}, {"GET", "/dist/app.js", "", 200}, {"POST", "/api/login", `{"key":"short"}`, 400},
+		{"GET", "/", "", 200}, {"GET", "/teams/1", "", 200}, {"POST", "/api/login", `{"key":"short"}`, 400},
 		{"POST", "/api/login", `{"key":"a","key":"a"}`, 400}, {"GET", "/api/v1/report", "", 401},
 		{"POST", "/api/team", "{}", 401}, {"POST", "/api/logout", "{}", 401}, {"GET", "/api/me", "", 401},
 		{"GET", "/api/unknown", "", 404}, {"GET", "/api/login", "", 405},

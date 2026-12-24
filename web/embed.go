@@ -2,5 +2,5 @@ package web
 
 import "embed"
 
-//go:embed index.html dist
+//go:embed all:dist
 var Files embed.FS

@@ -11,9 +11,11 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+	"io/fs"
 	"log/slog"
 	"mime"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -140,13 +142,43 @@ func (a *app) routes() http.Handler {
 	private.POST("/price", member(a.price))
 	private.POST("/dashboard", member(a.dashboard))
 	private.POST("/team", member(a.change))
-	static := gin.WrapH(http.FileServerFS(web.Files))
-	m.GET("/", static)
-	m.HEAD("/", static)
-	m.GET("/dist/*asset", static)
-	m.HEAD("/dist/*asset", static)
-	m.NoRoute(func(c *gin.Context) { problem(c.Writer, 404) })
+	m.GET("/", spa)
+	m.HEAD("/", spa)
+	m.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			problem(c.Writer, 404)
+			return
+		}
+		spa(c)
+	})
 	return m
+}
+func distFS() fs.FS {
+	dist, err := fs.Sub(web.Files, "dist")
+	if err != nil {
+		return web.Files
+	}
+	return dist
+}
+func spa(c *gin.Context) {
+	dist := distFS()
+	name := strings.TrimPrefix(c.Request.URL.Path, "/")
+	if name == "" {
+		name = "index.html"
+	}
+	if file, err := dist.Open(name); err == nil {
+		info, statErr := file.Stat()
+		file.Close()
+		if statErr == nil && !info.IsDir() {
+			http.ServeFileFS(c.Writer, c.Request, dist, name)
+			return
+		}
+	}
+	if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+		problem(c.Writer, 404)
+		return
+	}
+	http.ServeFileFS(c.Writer, c.Request, dist, "index.html")
 }
 func Serve(ctx context.Context, c config.Config, db, src *pgxpool.Pool, version string) error {
 	gin.SetMode(gin.ReleaseMode)

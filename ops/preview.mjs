@@ -1,5 +1,7 @@
 import { chromium } from "playwright-core";
+import fs from "node:fs";
 import path from "node:path";
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({
@@ -26,42 +28,51 @@ try {
       HumanChanges: j === 1 ? 0 : hours * 4,
     })),
   );
-  await page.route("**/*", (r) => {
-    const u = new URL(r.request().url());
-    if (u.host !== "preview.invalid") return r.abort();
-    if (u.pathname === "/api/me")
-      return r.fulfill({
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.host !== "preview.invalid") return route.abort();
+    if (url.pathname === "/api/me")
+      return route.fulfill({
         json: {
           user: "alex",
+          admin: false,
           teams: [
             {
               id: 1,
               name: "Platform",
               owner: "mira",
-              joined: true,
+              joined: "2026-12-01T00:00:00Z",
               role: "lead",
               projects: "*",
               organization: "Основная",
-              members: users.map((user) => ({ user, active: true })),
+              delegated_at: null,
+              members: users.map((user) => ({
+                user,
+                active: true,
+                role: "member",
+              })),
             },
           ],
         },
       });
-    if (u.pathname === "/api/report")
-      return r.fulfill({
+    if (url.pathname === "/api/report")
+      return route.fulfill({
         json: {
           users,
-          rows: u.searchParams.has("period")
-            ? rows.map((x) => ({ ...x, Seconds: x.Seconds * 0.8 }))
+          rows: url.searchParams.has("period")
+            ? rows.map((row) => ({ ...row, Seconds: row.Seconds * 0.8 }))
             : rows,
+          from: "2026-12-14T00:00:00Z",
           to: "2026-12-20T10:00:00Z",
         },
       });
-    if (["/", "/dist/app.js", "/dist/app.css"].includes(u.pathname))
-      return r.fulfill({
-        path: path.join("web", u.pathname === "/" ? "index.html" : u.pathname),
-      });
-    return r.abort();
+    if (url.pathname === "/api/git") return route.fulfill({ json: [] });
+    const relative =
+      url.pathname === "/" ? "index.html" : url.pathname.replace(/^\//, "");
+    const file = path.join("web", "dist", relative);
+    if (fs.existsSync(file) && fs.statSync(file).isFile())
+      return route.fulfill({ path: file });
+    return route.fulfill({ path: path.join("web", "dist", "index.html") });
   });
   await page.goto("https://preview.invalid/");
   await page.getByText("Активность по дням").waitFor();

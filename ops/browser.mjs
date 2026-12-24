@@ -26,7 +26,7 @@ try {
   await button("Войти").click();
   await page.getByLabel("Название команды").fill(name);
   await button("Создать").click();
-  await button(name).click();
+  await page.getByRole("link", { name, exact: true }).click();
   try {
     await page.getByText("Использование ИИ", { exact: true }).waitFor();
     console.log("AI models", await page.locator("tbody tr").count());

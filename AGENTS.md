@@ -13,7 +13,7 @@ and [the architecture guide](docs/architecture.md) before changing the design.
   project filters consistent across interactive and scheduled reports.
 - `internal/git` contains provider adapters. Use mocked responses for provider tests.
 - `internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
-- `web/` contains React components, styles and calculation helpers. Edit sources directly.
+- `web/` contains the Vite, React and TypeScript sources. Edit sources directly.
   The build generates `web/dist/` and the root `teams` binary. Keep both out of commits.
 
 ## Data and access
@@ -37,7 +37,7 @@ and [the architecture guide](docs/architecture.md) before changing the design.
 Run commands from the repository root. Use the Go version in `go.mod`, Node.js 22
 and npm. Install PostgreSQL command-line tools for database checks.
 
-- Format changed Go files with `gofmt`. Follow the existing style for JSX and JavaScript.
+- Format changed Go files with `gofmt`. Follow the existing style for TypeScript and React.
 - Run `sh ops/build.sh` for code changes. It installs locked frontend dependencies,
   builds assets, checks cost calculations, runs Go tests and vet, and builds for Linux amd64.
 - Run `sh ops/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates

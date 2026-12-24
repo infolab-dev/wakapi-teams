@@ -1,6 +1,6 @@
 # Архитектура
 
-Браузер → HTTPS на reverse proxy → изолированный HTTP-порт хоста → Gin на Go net/http с React из embed.FS и JSON API одного origin. Docker Compose запускает непривилегированные контейнеры distroless с файловой системой только для чтения и PostgreSQL 17 с постоянным томом. React собирается esbuild, Go собирается с CGO_ENABLED=0. Публикация готового linux/amd64 бинарника не требует доступа сервера к GitHub. Секреты только в закрытом .env сервера.
+Браузер → HTTPS на reverse proxy → изолированный HTTP-порт хоста → Gin на Go net/http с React из embed.FS и JSON API одного origin. Docker Compose запускает непривилегированные контейнеры distroless с файловой системой только для чтения и PostgreSQL 17 с постоянным томом. React собирается Vite с TypeScript и React Compiler, Go собирается с CGO_ENABLED=0. Локальный `npm run dev` проксирует `/api` на `TEAMS_API` или `http://127.0.0.1:8080`. Публикация готового linux/amd64 бинарника не требует доступа сервера к GitHub. Секреты только в закрытом .env сервера.
 
 Собственная БД хранит команды, роли, приглашения, разрешения и хеши сессий. Каждая выборка привязана к пользователю и проверенному членству. Привилегированные операции требуют проверки роли на сервере. Вход через GET /api/compat/wakatime/v1/users/current на фиксированном Wakapi. Ключ нужен только на время обмена. POST требует JSON и свой Origin. Cookie Secure, HttpOnly, SameSite, срок ограничен.
 

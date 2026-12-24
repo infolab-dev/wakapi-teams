@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+import { mockApi } from "./fixtures";
+
+test("shows the login form for a guest", async ({ page }) => {
+  await mockApi(page, false);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Вход в команду" })).toBeVisible();
+  await expect(page.getByLabel("API-ключ Wakapi")).toBeVisible();
+});
+
+test("renders the synthetic team dashboard", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.getByText("Активность по дням")).toBeVisible();
+  await expect(page.getByText("Использование ИИ")).toBeVisible();
+  await page.getByLabel("Период").selectOption("14");
+  await expect(page.getByLabel("Период")).toHaveValue("14");
+});
+
+test("falls back to a 7-day period for an unknown days value", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/teams/1?days=foo");
+  await expect(page.getByLabel("Период")).toHaveValue("7");
+});
+
+test("keeps the dashboard usable on a mobile viewport", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/teams/1");
+  await expect(page.getByText("Активность по дням")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - innerWidth,
+  );
+  expect(overflow).toBe(0);
+});

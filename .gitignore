@@ -3,6 +3,8 @@
 node_modules/
 web/dist/*
 !web/dist/.keep
+test-results/
+playwright-report/
 teams
 *.log
 .DS_Store
