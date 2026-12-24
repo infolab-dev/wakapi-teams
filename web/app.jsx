@@ -75,6 +75,7 @@ function App() {
   const load = async () => {
     const d = await api("me");
     set(d);
+    return d;
   };
   useEffect(() => {
     load().catch(() => set(null));
@@ -115,11 +116,7 @@ function App() {
             }
           />
           {alert}
-          <a
-            href="https://wakapi.example.org/settings"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href="/api/wakapi-settings" target="_blank" rel="noreferrer">
             Открыть настройки Wakapi ↗
           </a>
         </section>
@@ -130,7 +127,15 @@ function App() {
   const act = (action, value = "", team = t?.id) =>
     run(async () => {
       await api("team", { action, value, team, role: own ? role : "member" });
-      await load();
+      const updated = await load();
+      if (action === "create") {
+        select(
+          updated.teams.find(
+            (x) => x.name === value && x.owner === updated.user,
+          )?.id || 0,
+        );
+      }
+      if (action === "invite") assign("member");
     });
   return (
     <>
@@ -177,9 +182,19 @@ function App() {
         </nav>
         {!t ? (
           <section>
-            {me.admin
-              ? "Создайте первую команду."
-              : "Приглашений пока нет. Передайте владельцу команды свой логин Wakapi."}
+            {me.admin ? (
+              <>
+                <h2>Первая команда</h2>
+                <p>
+                  Введите название команды и нажмите «Создать». В отчёте
+                  появится ваша активность из Wakapi. Для совместной работы
+                  пригласите коллег по их логинам. Данные коллег станут видны
+                  только после их согласия.
+                </p>
+              </>
+            ) : (
+              "Приглашений пока нет. Передайте владельцу команды свой логин Wakapi."
+            )}
           </section>
         ) : !t.joined ? (
           <section>

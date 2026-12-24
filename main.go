@@ -35,6 +35,9 @@ func (a *app) routes() http.Handler {
 		}
 		send(w, 200, map[string]string{"version": version})
 	})
+	m.HandleFunc("GET /api/wakapi-settings", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, os.Getenv("WAKAPI_URL")+"/settings", http.StatusFound)
+	})
 	m.HandleFunc("GET /api/", a.api)
 	m.HandleFunc("POST /api/", a.api)
 	root, _ := fs.Sub(files, "web")
