@@ -121,6 +121,7 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		var teams []byte
 		e = a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM
  (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
+ (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=$1) AS views,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
  CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
  FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
@@ -129,6 +130,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teams), "admin": user == os.Getenv("OWNER")})
 			return
 		}
+	case "POST /api/dashboard":
+		a.dashboard(w, r, user)
+		return
 	case "POST /api/team":
 		a.change(w, r, user)
 		return

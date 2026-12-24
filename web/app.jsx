@@ -198,6 +198,7 @@ function App() {
             <Report
               key={JSON.stringify(t)}
               team={t.id}
+              items={t.views}
               api={api}
               own={own || t.role !== "member"}
             />

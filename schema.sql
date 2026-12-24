@@ -17,3 +17,8 @@ CREATE TABLE IF NOT EXISTS audit (
  id bigserial PRIMARY KEY,team int NOT NULL REFERENCES teams ON DELETE CASCADE,
  actor text NOT NULL,action text NOT NULL,target text NOT NULL,created timestamptz DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS dashboards (
+ team int, username text, name text, days int NOT NULL, person text NOT NULL,
+ project text NOT NULL, hours int NOT NULL, PRIMARY KEY(team,username,name),
+ FOREIGN KEY(team,username) REFERENCES members ON DELETE CASCADE
+);

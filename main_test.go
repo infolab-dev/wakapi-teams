@@ -36,3 +36,13 @@ func TestWindow(t *testing.T) {
 		t.Fatal(start, end)
 	}
 }
+func TestGoal(t *testing.T) {
+	d := dashboard{Team: 1, Days: 7, Name: "a"}
+	if !d.valid() {
+		t.Fatal("basic view")
+	}
+	d.Hours = -1
+	if d.valid() {
+		t.Fatal("negative goal")
+	}
+}

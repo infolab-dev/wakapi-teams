@@ -1,3 +1,4 @@
+import Views from "./views";
 import AI from "./ai";
 import React, { useEffect, useState } from "react";
 export const sum = (rows, k = "Seconds") => rows.reduce((n, r) => n + r[k], 0);
@@ -106,7 +107,7 @@ function Days({ rows, days, to }) {
     </section>
   );
 }
-export function Report({ team, api, own }) {
+export function Report({ team, api, own, items }) {
   const [prev, compare] = useState(null);
   const [days, period] = useState(7),
     [person, choose] = useState(""),
@@ -163,6 +164,9 @@ export function Report({ team, api, own }) {
               onChange={(e) => choose(e.target.value)}
             >
               <option value="">Все участники</option>
+              {person && !data?.users?.includes(person) && (
+                <option value={person}>{person}</option>
+              )}
               {data?.users?.map((u) => (
                 <option key={u}>{u}</option>
               ))}
@@ -174,6 +178,9 @@ export function Report({ team, api, own }) {
             onChange={(e) => pick(e.target.value)}
           >
             <option value="">Все проекты</option>
+            {project && !unique(list, "Project").includes(project) && (
+              <option value={project}>{project}</option>
+            )}
             {unique(list, "Project").map((x) => (
               <option key={x}>{x}</option>
             ))}
@@ -186,6 +193,21 @@ export function Report({ team, api, own }) {
           </button>
         </nav>
       </div>
+      <Views
+        {...{
+          team,
+          items,
+          person,
+          project,
+          days,
+          api,
+          period,
+          choose,
+          pick,
+          duration,
+        }}
+        total={data?.rows ? sum(rows) : null}
+      />
       {!data ? (
         <p>Загрузка…</p>
       ) : data.err ? (
@@ -216,7 +238,7 @@ export function Report({ team, api, own }) {
           <Days rows={rows} days={days} to={data.to} />
           <div className="grid">
             {[
-              ["User", "Разработчики"],
+              ["User", "Рейтинг по активному времени"],
               ["Project", "Проекты"],
               ["Editor", "Редакторы и агенты"],
               ["Language", "Языки"],
