@@ -197,6 +197,8 @@ function App() {
           <>
             <Report
               owner={own}
+              prices={t.prices || []}
+              refresh={load}
               key={JSON.stringify(t)}
               team={t.id}
               items={t.views}

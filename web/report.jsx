@@ -1,3 +1,4 @@
+import Prices from "./prices";
 import { Git } from "./git";
 import Views from "./views";
 import AI from "./ai";
@@ -108,7 +109,7 @@ function Days({ rows, days, to }) {
     </section>
   );
 }
-export function Report({ owner, team, api, own, items }) {
+export function Report({ prices, refresh, owner, team, api, own, items }) {
   const [prev, compare] = useState(null);
   const [days, period] = useState(7),
     [person, choose] = useState(""),
@@ -237,6 +238,7 @@ export function Report({ owner, team, api, own, items }) {
             ))}
           </div>
           <AI {...{ rows, prev, project, person, days, sum, duration }} />
+          {owner && <Prices {...{ rows, prices, team, api, refresh }} />}
           <Days rows={rows} days={days} to={data.to} />
           <div className="grid">
             {[

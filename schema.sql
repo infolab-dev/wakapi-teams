@@ -22,3 +22,8 @@ CREATE TABLE IF NOT EXISTS dashboards (
  project text NOT NULL, hours int NOT NULL, PRIMARY KEY(team,username,name),
  FOREIGN KEY(team,username) REFERENCES members ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS prices (
+ team int REFERENCES teams ON DELETE CASCADE, model text NOT NULL,
+ effective date NOT NULL, input float8 NOT NULL, output float8 NOT NULL, cached float8 NOT NULL,
+ PRIMARY KEY (team,model,effective)
+);
