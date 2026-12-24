@@ -1,0 +1,30 @@
+package config
+
+import (
+	"errors"
+	"github.com/caarlos0/env/v11"
+	"github.com/go-playground/validator/v10"
+	"net/url"
+)
+
+type Config struct {
+	Database string `env:"DATABASE_URL" validate:"required"`
+	Source   string `env:"SOURCE_URL" validate:"required"`
+	Public   string `env:"PUBLIC_URL" validate:"required"`
+	Wakapi   string `env:"WAKAPI_URL" validate:"required"`
+	Owner    string `env:"OWNER" validate:"required"`
+}
+
+func Load() (Config, error) {
+	var c Config
+	if env.Parse(&c) != nil || validator.New().Struct(c) != nil {
+		return Config{}, errors.New("missing backend configuration")
+	}
+	for _, origin := range []string{c.Public, c.Wakapi} {
+		u, e := url.Parse(origin)
+		if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+			return Config{}, errors.New("expected HTTPS origins")
+		}
+	}
+	return c, nil
+}

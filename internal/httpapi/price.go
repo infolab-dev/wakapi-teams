@@ -1,7 +1,6 @@
-package main
+package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -20,7 +19,7 @@ func (d rate) valid() bool {
 }
 func (a *app) price(w http.ResponseWriter, r *http.Request, user string) {
 	var d rate
-	if json.NewDecoder(r.Body).Decode(&d) != nil || !d.valid() {
+	if decode(r, &d) != nil || !d.valid() {
 		problem(w, 400)
 		return
 	}

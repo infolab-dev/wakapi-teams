@@ -1,18 +1,21 @@
-package main
+package analytics
 
 import (
+	"github.com/infolab-dev/wakapi-teams/internal/response"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http"
 	"strconv"
 	"time"
 )
 
-type activity struct {
+type Service struct{ DB, Source *pgxpool.Pool }
+type Activity struct {
 	User, Day, Project, Editor, Language, Category, Model                         string
 	InputTokens, OutputTokens, CachedTokens, AIChanges, HumanChanges, TokenEvents int64
 	Seconds, Events                                                               int64
 }
 
-func window(now time.Time, days int) (time.Time, time.Time) {
+func Window(now time.Time, days int) (time.Time, time.Time) {
 	loc := time.FixedZone("ICT", 7*3600)
 	t := now.In(loc)
 	return time.Date(t.Year(), t.Month(), t.Day()+1-days, 0, 0, 0, 0, loc).UTC(), now.UTC()
@@ -40,28 +43,28 @@ ordered AS (
  count(*) filter (where ai_input_tokens>0 or ai_output_tokens>0 or ai_cached_input_tokens>0)
  FROM intervals GROUP BY 1,2,3,4,5,6,9 ORDER BY 2,1 LIMIT 50001`
 
-func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
+func (a Service) Report(w http.ResponseWriter, r *http.Request, user string) {
 	ctx := r.Context()
 	id, _ := strconv.Atoi(r.URL.Query().Get("team"))
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
 	if id <= 0 || days < 1 || days > 90 {
-		problem(w, 400)
+		response.Problem(w, 400)
 		return
 	}
-	start, end := window(time.Now(), days)
+	start, end := Window(time.Now(), days)
 	if r.URL.Query().Get("period") == "previous" {
 		end = start
 		start = start.AddDate(0, 0, -days)
 	}
 	if x := r.URL.Query().Get("ending"); x != "" {
 		var allowed bool
-		if a.db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM editions e JOIN teams t ON t.id=e.team WHERE e.team=$1 AND t.owner_name=$2 AND ending::text=$3 AND days=$4)", id, user, x, days).Scan(&allowed) != nil || !allowed {
-			problem(w, 403)
+		if a.DB.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM editions e JOIN teams t ON t.id=e.team WHERE e.team=$1 AND t.owner_name=$2 AND ending::text=$3 AND days=$4)", id, user, x, days).Scan(&allowed) != nil || !allowed {
+			response.Problem(w, 403)
 			return
 		}
 		d, e := time.Parse(time.DateOnly, x)
 		if e != nil {
-			problem(w, 400)
+			response.Problem(w, 400)
 			return
 		}
 		end = d.Add(-7 * time.Hour)
@@ -69,12 +72,12 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	// A delegated viewer can only see contributions after explicit consent.
 	var viewer string
-	e := a.db.QueryRow(ctx, "SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL", id, user).Scan(&viewer)
+	e := a.DB.QueryRow(ctx, "SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL", id, user).Scan(&viewer)
 	if e != nil {
-		problem(w, 403)
+		response.Problem(w, 403)
 		return
 	}
-	rows, e := a.db.Query(ctx, `SELECT m.username,
+	rows, e := a.DB.Query(ctx, `SELECT m.username,
  CASE WHEN t.owner_name=$2 OR m.username=$2 THEN m.joined ELSE greatest(m.joined,m.delegated_at) END,
  t.owner_name=m.username AND m.username=$2,m.projects
  FROM members m JOIN teams t ON t.id=m.team
@@ -83,7 +86,7 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
  AND (t.owner_name=$2 OR m.username=$2 OR (v.role IN ('viewer','lead') AND m.delegated_at IS NOT NULL))
  ORDER BY m.username`, id, user)
 	if e != nil {
-		problem(w, 503)
+		response.Problem(w, 503)
 		return
 	}
 	defer rows.Close()
@@ -95,7 +98,7 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 		var joined time.Time
 		var owner bool
 		if rows.Scan(&name, &joined, &owner, &scope) != nil {
-			problem(w, 503)
+			response.Problem(w, 503)
 			return
 		}
 		if owner || joined.Before(start) {
@@ -106,35 +109,35 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 		since = append(since, joined.UTC())
 	}
 	if rows.Err() != nil {
-		problem(w, 503)
+		response.Problem(w, 503)
 		return
 	}
 	if len(names) == 0 && viewer != "viewer" {
-		problem(w, 403)
+		response.Problem(w, 403)
 		return
 	}
-	events, e := a.source.Query(ctx, activitySQL, names, since, start, end, scopes)
+	events, e := a.Source.Query(ctx, activitySQL, names, since, start, end, scopes)
 	if e != nil {
-		problem(w, 502)
+		response.Problem(w, 502)
 		return
 	}
 	defer events.Close()
-	list := []activity{}
+	list := []Activity{}
 	for events.Next() {
-		var x activity
+		var x Activity
 		if events.Scan(&x.User, &x.Day, &x.Project, &x.Editor, &x.Language, &x.Category, &x.Seconds, &x.Events, &x.Model, &x.InputTokens, &x.OutputTokens, &x.CachedTokens, &x.AIChanges, &x.HumanChanges, &x.TokenEvents) != nil {
-			problem(w, 502)
+			response.Problem(w, 502)
 			return
 		}
 		list = append(list, x)
 	}
 	if events.Err() != nil {
-		problem(w, 502)
+		response.Problem(w, 502)
 		return
 	}
 	if len(list) > 50000 {
-		problem(w, 413)
+		response.Problem(w, 413)
 		return
 	}
-	send(w, 200, map[string]any{"rows": list, "users": names, "from": start, "to": end})
+	response.Send(w, 200, map[string]any{"rows": list, "users": names, "from": start, "to": end})
 }

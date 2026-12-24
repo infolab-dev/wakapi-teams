@@ -1,7 +1,6 @@
-package main
+package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 )
@@ -17,7 +16,7 @@ func (d dashboard) valid() bool {
 }
 func (a *app) dashboard(w http.ResponseWriter, r *http.Request, user string) {
 	var d dashboard
-	if json.NewDecoder(r.Body).Decode(&d) != nil {
+	if decode(r, &d) != nil {
 		problem(w, 400)
 		return
 	}

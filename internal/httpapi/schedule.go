@@ -1,11 +1,11 @@
-package main
+package httpapi
 
 import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
-	"log"
+
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,7 +17,7 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 		Team, Days int
 		Action     string
 	}
-	if json.NewDecoder(r.Body).Decode(&d) != nil {
+	if decode(r, &d) != nil {
 		problem(w, 400)
 		return
 	}
@@ -89,11 +89,15 @@ func (a *app) schedule() error {
  DELETE FROM audit WHERE created<now()-interval '180 days';`)
 	return err
 }
-func (a *app) worker() {
+func (a *app) worker(ctx context.Context) {
 	for {
 		if a.schedule() != nil {
-			log.Print("schedule unavailable")
+			slog.Error("schedule unavailable")
 		}
-		time.Sleep(15 * time.Minute)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(15 * time.Minute):
+		}
 	}
 }

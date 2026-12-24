@@ -36,7 +36,7 @@ Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wa
 <a id="setup"></a>
 ## 📦 Setup
 
-The default deployment targets Linux amd64, Docker Compose, Go 1.24+ and Node.js 22. It expects a PostgreSQL-backed Wakapi 2.20.0 installation with a Docker network named `wakapi_default` and database host `wakapi-db-1`. Adjust [compose.yaml](compose.yaml) for other names.
+The default deployment targets Linux amd64, Docker Compose, Go 1.27.5+ and Node.js 22. It expects a PostgreSQL-backed Wakapi 2.20.0 installation with a Docker network named `wakapi_default` and database host `wakapi-db-1`. Adjust [compose.yaml](compose.yaml) for other names.
 
 ### 1. Prepare the source
 

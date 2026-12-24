@@ -1,0 +1,62 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"github.com/infolab-dev/wakapi-teams/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/internal/git"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+)
+
+func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
+	q := r.URL.Query()
+	id, _ := strconv.Atoi(q.Get("team"))
+	var ok bool
+	if a.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2)", id, user).Scan(&ok) != nil || !ok {
+		problem(w, 403)
+		return
+	}
+	sources, e := git.Sources(id)
+	if e != nil {
+		send(w, 503, map[string]string{"error": "config"})
+		return
+	}
+	if q.Get("list") == "1" {
+		choices := []git.Choice{}
+		for _, s := range sources {
+			base, _ := s.Base()
+			u, _ := url.Parse(base)
+			choices = append(choices, git.Choice{ID: s.ID, Provider: s.Provider, Repo: s.Repo, Host: u.Host})
+		}
+		send(w, 200, choices)
+		return
+	}
+	days, _ := strconv.Atoi(q.Get("days"))
+	if days < 1 || days > 90 {
+		problem(w, 400)
+		return
+	}
+	for _, s := range sources {
+		if s.ID != q.Get("source") && !(q.Get("source") == "" && s.ID == "default") {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
+		defer cancel()
+		start, end := analytics.Window(time.Now(), days)
+		partial := false
+		stats, e := git.Collect(s, start, end, s.Fetch(ctx, &partial))
+		if e != nil {
+			code := git.Failure("upstream")
+			errors.As(e, &code)
+			send(w, 502, map[string]string{"error": string(code)})
+			return
+		}
+		stats.Truncated = stats.Truncated || partial
+		send(w, 200, stats)
+		return
+	}
+	problem(w, 404)
+}

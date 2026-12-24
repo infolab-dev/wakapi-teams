@@ -1,6 +1,7 @@
-package main
+package httpapi
 
 import (
+	"github.com/infolab-dev/wakapi-teams/internal/analytics"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -31,7 +32,7 @@ func TestGuards(t *testing.T) {
 }
 func TestWindow(t *testing.T) {
 	now := time.Date(2026, 12, 31, 17, 30, 0, 0, time.UTC)
-	start, end := window(now, 7)
+	start, end := analytics.Window(now, 7)
 	if end.Sub(start) != 144*time.Hour+30*time.Minute {
 		t.Fatal(start, end)
 	}

@@ -1,4 +1,4 @@
-package main
+package git
 
 import (
 	"context"
@@ -14,7 +14,7 @@ func TestGitProviders(t *testing.T) {
 	for _, provider := range []string{"github", "gitlab", "gitea", "bitbucket"} {
 		t.Run(provider, func(t *testing.T) {
 			from, _ := time.Parse(time.DateOnly, "2026-01-01")
-			src := gitSource{ID: "demo", Provider: provider, Repo: "test/example"}
+			src := Source{ID: "demo", Provider: provider, Repo: "test/example"}
 			prefix := map[string]string{"github": "https://api.github.com/repos/test/example", "gitlab": "https://forge.invalid/git/api/v4/projects/test%2Fsub%2Fexample", "gitea": "https://forge.invalid/git/api/v1/repos/test/example", "bitbucket": "https://api.bitbucket.org/2.0/repositories/test/example"}[provider]
 			if provider == "gitlab" || provider == "gitea" {
 				src.Instance = "https://forge.invalid/git/"
@@ -23,7 +23,7 @@ func TestGitProviders(t *testing.T) {
 				src.Repo = "test/sub/example"
 			}
 			calls := 0
-			s, e := collectSource(src, from, from.AddDate(0, 0, 1), func(endpoint string, d any) error {
+			s, e := Collect(src, from, from.AddDate(0, 0, 1), func(endpoint string, d any) error {
 				if !strings.HasPrefix(endpoint, prefix+"/") {
 					t.Fatal(endpoint)
 				}
@@ -56,24 +56,24 @@ func TestGitProviders(t *testing.T) {
 func TestSourceScope(t *testing.T) {
 	t.Setenv("PUBLIC_REPOSITORY", "github:a/b")
 	t.Setenv("GIT_SOURCES", `[{"id":"work","team":7,"provider":"gitlab","instance":"https://forge.invalid","repo":"org/x","token":"fixture"}]`)
-	a, e := gitSources(7)
+	a, e := Sources(7)
 	if e != nil || len(a) != 2 {
 		t.Fatal(e)
 	}
-	b, e := gitSources(8)
+	b, e := Sources(8)
 	if e != nil || len(b) != 1 || b[0].ID != "default" {
 		t.Fatal("team isolation")
 	}
 	for _, bad := range []string{"http://forge.invalid", "https://u:p@forge.invalid", "https://forge.invalid/?key=1", "https://forge.invalid/a/../foo", "https://forge.invalid/%2e%2e"} {
 		s := a[1]
 		s.Instance = bad
-		if _, e = s.base(); e == nil {
+		if _, e = s.Base(); e == nil {
 			t.Fatal(bad)
 		}
 	}
 	for _, config := range []string{`[{"id":"work","provider":"github","repo":"org/x","token":"fixture"}]`, `[{"id":"default","provider":"github","repo":"org/x"}]`, `[{"id":"work","provider":"gitlab","repo":"org/../x"}]`} {
 		t.Setenv("GIT_SOURCES", config)
-		if _, e := gitSources(7); e == nil {
+		if _, e := Sources(7); e == nil {
 			t.Fatal("invalid configuration accepted")
 		}
 	}
@@ -86,11 +86,11 @@ func TestGitCredentials(t *testing.T) {
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
 	for _, provider := range []string{"github", "gitlab", "gitea", "bitbucket"} {
-		s := gitSource{ID: "work", Team: 1, Provider: provider, Repo: "org/repo", Token: "fixture"}
+		s := Source{ID: "work", Team: 1, Provider: provider, Repo: "org/repo", Token: "fixture"}
 		if provider == "bitbucket" {
 			s.Email = "bot@example.org"
 		}
-		base, _ := s.base()
+		base, _ := s.Base()
 		calls := 0
 		http.DefaultTransport = mockTransport(func(r *http.Request) (*http.Response, error) {
 			calls++
@@ -119,7 +119,7 @@ func TestGitCredentials(t *testing.T) {
 			return &http.Response{StatusCode: 302, Header: http.Header{"Location": []string{"https://example.invalid/redirect"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
 		})
 		var partial bool
-		if e := s.fetch(context.Background(), &partial)(base+"/commits", nil); e == nil || calls != 1 {
+		if e := s.Fetch(context.Background(), &partial)(base+"/commits", nil); e == nil || calls != 1 {
 			t.Fatal("redirect was not blocked")
 		}
 	}

@@ -1,9 +1,10 @@
-package main
+package httpapi
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/infolab-dev/wakapi-teams/internal/analytics"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http/httptest"
 	"os"
@@ -27,7 +28,7 @@ func TestIsolation(t *testing.T) {
 	if db.Config().ConnConfig.Database != "teams_qa" {
 		t.Fatal("expected isolated database")
 	}
-	a := app{db, db}
+	a := app{db: db, source: db}
 	if e = a.migrate(); e != nil {
 		t.Fatal(e)
 	}
@@ -71,11 +72,11 @@ func TestIsolation(t *testing.T) {
 			t.Fatal("bad repository access", tc)
 		}
 	}
-	report := func(actor string, id int) (int, []activity) {
+	report := func(actor string, id int) (int, []analytics.Activity) {
 		r := httptest.NewRequest("GET", fmt.Sprintf("/api/report?days=7&team=%d", id), nil)
 		w := httptest.NewRecorder()
 		a.report(w, r, actor)
-		var x struct{ Rows []activity }
+		var x struct{ Rows []analytics.Activity }
 		if w.Code == 200 {
 			if e := json.Unmarshal(w.Body.Bytes(), &x); e != nil {
 				t.Error(e)

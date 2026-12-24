@@ -1,4 +1,4 @@
-package main
+package git
 
 import (
 	"context"
@@ -9,14 +9,13 @@ import (
 	"net/url"
 	"os"
 	"regexp"
-	"strconv"
+
 	"strings"
-	"time"
 )
 
 // Only the operator controls destinations and credentials. HTTP clients select
 // a configured source by ID. Never marshal the raw configuration into a response.
-type gitSource struct {
+type Source struct {
 	ID       string `json:"id"`
 	Provider string `json:"provider"`
 	Repo     string `json:"repo"`
@@ -25,12 +24,12 @@ type gitSource struct {
 	Token    string `json:"token"`
 	Email    string `json:"email"`
 }
-type gitChoice struct{ ID, Provider, Repo, Host string }
+type Choice struct{ ID, Provider, Repo, Host string }
 
 var segment = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 var errConfig = errors.New("invalid Git configuration")
 
-func (s gitSource) base() (string, error) {
+func (s Source) Base() (string, error) {
 	parts := strings.Split(s.Repo, "/")
 	if !segment.MatchString(s.ID) || len(parts) < 2 || (len(parts) != 2 && s.Provider != "gitlab") || s.Team < 0 {
 		return "", errConfig
@@ -78,8 +77,8 @@ func (s gitSource) base() (string, error) {
 	}
 	return "", errConfig
 }
-func gitSources(team int) ([]gitSource, error) {
-	var all []gitSource
+func Sources(team int) ([]Source, error) {
+	var all []Source
 	if raw := os.Getenv("GIT_SOURCES"); raw != "" {
 		d := json.NewDecoder(strings.NewReader(raw))
 		d.DisallowUnknownFields()
@@ -89,12 +88,12 @@ func gitSources(team int) ([]gitSource, error) {
 	}
 	if legacy := os.Getenv("PUBLIC_REPOSITORY"); legacy != "" {
 		provider, repo, _ := strings.Cut(legacy, ":")
-		all = append([]gitSource{{ID: "default", Provider: provider, Repo: repo}}, all...)
+		all = append([]Source{{ID: "default", Provider: provider, Repo: repo}}, all...)
 	}
 	seen := map[string]bool{}
-	out := []gitSource{}
+	out := []Source{}
 	for _, s := range all {
-		if _, e := s.base(); e != nil || seen[s.ID] || (s.Token != "" || s.Instance != "") && s.Team == 0 {
+		if _, e := s.Base(); e != nil || seen[s.ID] || (s.Token != "" || s.Instance != "") && s.Team == 0 {
 			return nil, errConfig
 		}
 		seen[s.ID] = true
@@ -104,7 +103,7 @@ func gitSources(team int) ([]gitSource, error) {
 	}
 	return out, nil
 }
-func (s gitSource) authorize(req *http.Request) {
+func (s Source) authorize(req *http.Request) {
 	if s.Token == "" {
 		return
 	}
@@ -124,11 +123,11 @@ func (s gitSource) authorize(req *http.Request) {
 	}
 }
 
-type gitFailure string
+type Failure string
 
-func (e gitFailure) Error() string { return string(e) }
-func (s gitSource) fetch(ctx context.Context, partial *bool) fetchFunc {
-	base, _ := s.base()
+func (e Failure) Error() string { return string(e) }
+func (s Source) Fetch(ctx context.Context, partial *bool) fetchFunc {
+	base, _ := s.Base()
 	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return func(endpoint string, out any) error {
 		if base == "" || !strings.HasPrefix(endpoint, base+"/") {
@@ -149,68 +148,19 @@ func (s gitSource) fetch(ctx context.Context, partial *bool) fetchFunc {
 		case 200:
 		case 401, 403:
 			if res.Header.Get("X-RateLimit-Remaining") == "0" {
-				return gitFailure("rate")
+				return Failure("rate")
 			}
-			return gitFailure("access")
+			return Failure("access")
 		case 429:
-			return gitFailure("rate")
+			return Failure("rate")
 		case 404:
-			return gitFailure("missing")
+			return Failure("missing")
 		default:
-			return gitFailure("upstream")
+			return Failure("upstream")
 		}
 		if strings.Contains(res.Header.Get("Link"), "rel=\"next\"") || res.Header.Get("X-Next-Page") != "" {
 			*partial = true
 		}
 		return json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(out)
 	}
-}
-func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
-	q := r.URL.Query()
-	id, _ := strconv.Atoi(q.Get("team"))
-	var ok bool
-	if a.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2)", id, user).Scan(&ok) != nil || !ok {
-		problem(w, 403)
-		return
-	}
-	sources, e := gitSources(id)
-	if e != nil {
-		send(w, 503, map[string]string{"error": "config"})
-		return
-	}
-	if q.Get("list") == "1" {
-		choices := []gitChoice{}
-		for _, s := range sources {
-			base, _ := s.base()
-			u, _ := url.Parse(base)
-			choices = append(choices, gitChoice{s.ID, s.Provider, s.Repo, u.Host})
-		}
-		send(w, 200, choices)
-		return
-	}
-	days, _ := strconv.Atoi(q.Get("days"))
-	if days < 1 || days > 90 {
-		problem(w, 400)
-		return
-	}
-	for _, s := range sources {
-		if s.ID != q.Get("source") && !(q.Get("source") == "" && s.ID == "default") {
-			continue
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
-		defer cancel()
-		start, end := window(time.Now(), days)
-		partial := false
-		stats, e := collectSource(s, start, end, s.fetch(ctx, &partial))
-		if e != nil {
-			code := gitFailure("upstream")
-			errors.As(e, &code)
-			send(w, 502, map[string]string{"error": string(code)})
-			return
-		}
-		stats.Truncated = stats.Truncated || partial
-		send(w, 200, stats)
-		return
-	}
-	problem(w, 404)
 }

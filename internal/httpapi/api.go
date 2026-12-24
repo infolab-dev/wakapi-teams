@@ -1,4 +1,4 @@
-package main
+package httpapi
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"github.com/jackc/pgx/v5"
+
 	"io"
 	"net/http"
 	"os"
@@ -27,11 +27,11 @@ func problem(w http.ResponseWriter, code int) {
 }
 func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Key string }
-	if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Key) < 8 {
+	if decode(r, &body) != nil || len(body.Key) < 8 {
 		problem(w, 400)
 		return
 	}
-	req, e := http.NewRequestWithContext(r.Context(), "GET", os.Getenv("WAKAPI_URL")+"/api/compat/wakatime/v1/users/current", nil)
+	req, e := http.NewRequestWithContext(r.Context(), "GET", a.cfg.Wakapi+"/api/compat/wakatime/v1/users/current", nil)
 	if e != nil {
 		problem(w, 503)
 		return
@@ -81,52 +81,10 @@ func (a *app) session(r *http.Request) (string, []byte, error) {
 	e = a.db.QueryRow(r.Context(), "SELECT username FROM sessions WHERE digest=$1 AND expires>now()", d).Scan(&user)
 	return user, d, e
 }
-func (a *app) api(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "POST" {
-		if r.Header.Get("Origin") == "" || r.Header.Get("Origin") != os.Getenv("PUBLIC_URL") || r.Header.Get("Content-Type") != "application/json" {
-			problem(w, 403)
-			return
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, 8192)
-		if r.URL.Path == "/api/login" {
-			a.login(w, r)
-			return
-		}
-	} else if r.Method != "GET" {
-		problem(w, 405)
-		return
-	}
-	if r.Method == "GET" && r.URL.Path == "/api/v1/report" {
-		a.scheduledReport(w, r)
-		return
-	}
-	user, d, e := a.session(r)
-	if errors.Is(e, pgx.ErrNoRows) {
-		problem(w, 401)
-		return
-	}
-	if e != nil {
-		problem(w, 503)
-		return
-	}
+func (a *app) me(w http.ResponseWriter, r *http.Request, user string) {
 	ctx := r.Context()
-	switch r.Method + " " + r.URL.Path {
-	case "POST /api/logout":
-		_, e = a.db.Exec(ctx, "DELETE FROM sessions WHERE digest=$1", d)
-		if e == nil {
-			setCookie(w, "", -1)
-			send(w, 200, true)
-			return
-		}
-	case "GET /api/git":
-		a.gitReport(w, r, user)
-		return
-	case "GET /api/report":
-		a.report(w, r, user)
-		return
-	case "GET /api/me":
-		var teams []byte
-		e = a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM
+	var teams []byte
+	e := a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM
  (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
  (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=$1) AS views,
  CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
@@ -137,24 +95,8 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
  CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
  FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
  FROM teams t JOIN members m ON t.id=m.team WHERE m.username=$1) x`, user).Scan(&teams)
-		if e == nil {
-			send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teams), "admin": user == os.Getenv("OWNER")})
-			return
-		}
-	case "POST /api/integration":
-		a.integrate(w, r, user)
-		return
-	case "POST /api/price":
-		a.price(w, r, user)
-		return
-	case "POST /api/dashboard":
-		a.dashboard(w, r, user)
-		return
-	case "POST /api/team":
-		a.change(w, r, user)
-		return
-	default:
-		problem(w, 404)
+	if e == nil {
+		send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teams), "admin": user == a.cfg.Owner})
 		return
 	}
 	problem(w, 503)
@@ -167,7 +109,7 @@ type change struct {
 
 func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
 	var c change
-	if json.NewDecoder(r.Body).Decode(&c) != nil {
+	if decode(r, &c) != nil {
 		problem(w, 400)
 		return
 	}

@@ -1,4 +1,4 @@
-package main
+package git
 
 import (
 	"fmt"
@@ -38,7 +38,7 @@ type review struct {
 	Created      time.Time `json:"created_at"`
 	State        string
 }
-type gitStats struct {
+type Stats struct {
 	Repo                                                   string
 	Commits, Opened, Merged, MergeSample, Reviewed, Sample int
 	MeanMergeHours, MeanReviewHours                        float64
@@ -46,9 +46,9 @@ type gitStats struct {
 }
 type fetchFunc func(string, any) error
 
-func collectSource(s gitSource, start, end time.Time, get fetchFunc) (gitStats, error) {
-	stats := gitStats{Repo: s.Provider + ":" + s.Repo}
-	base, e := s.base()
+func Collect(s Source, start, end time.Time, get fetchFunc) (Stats, error) {
+	stats := Stats{Repo: s.Provider + ":" + s.Repo}
+	base, e := s.Base()
 	if e != nil {
 		return stats, e
 	}
@@ -168,7 +168,7 @@ type bitPage[T any] struct {
 	Next   string
 }
 
-func bitbucket(base string, start, end time.Time, get fetchFunc, s *gitStats) ([]pull, error) {
+func bitbucket(base string, start, end time.Time, get fetchFunc, s *Stats) ([]pull, error) {
 	var commits bitPage[struct {
 		Date   time.Time
 		Author struct{ User gitActor }
@@ -202,7 +202,7 @@ func bitbucket(base string, start, end time.Time, get fetchFunc, s *gitStats) ([
 	}
 	return out, nil
 }
-func bitbucketActivity(base string, id int, get fetchFunc, s *gitStats) ([]review, error) {
+func bitbucketActivity(base string, id int, get fetchFunc, s *Stats) ([]review, error) {
 	type action struct {
 		User    gitActor
 		Date    time.Time
