@@ -39,13 +39,13 @@ func main() {
 }
 func run(ctx context.Context) error {
 	if len(os.Args) > 1 {
-		dsn := os.Getenv("DATABASE_URL")
-		if dsn == "" {
-			return httpapi.ErrDB
+		dsn, err := config.DatabaseURL()
+		if err != nil {
+			return err
 		}
 		pool, err := pgxpool.New(ctx, dsn)
 		if err != nil {
-			return httpapi.ErrDB
+			return config.ErrDatabase
 		}
 		defer pool.Close()
 		switch os.Args[1] {
@@ -69,12 +69,12 @@ func run(ctx context.Context) error {
 	}
 	db, err := pgxpool.New(ctx, cfg.Database)
 	if err != nil {
-		return httpapi.ErrDB
+		return config.ErrDatabase
 	}
 	defer db.Close()
 	src, err := pgxpool.New(ctx, cfg.Source)
 	if err != nil {
-		return httpapi.ErrDB
+		return config.ErrDatabase
 	}
 	defer src.Close()
 	if os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != "" {

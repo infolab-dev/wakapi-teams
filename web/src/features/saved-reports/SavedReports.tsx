@@ -1,12 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import type { Dashboard } from "../../api/types";
+import type { SavedReport } from "../../api/types";
 import { Alert, Button, Card, Input } from "../../components/ui";
-import { useDashboardMutation } from "../../hooks";
+import { useSavedReportMutation } from "../../api/queries";
 import { duration } from "../../lib/format";
-import { dashboardSchema } from "../../schemas";
+import { savedReportSchema } from "../../forms/schemas";
 
-export function Views({
+export function SavedReports({
   team,
   items,
   person,
@@ -16,17 +16,17 @@ export function Views({
   onApply,
 }: {
   team: number;
-  items?: Dashboard[] | null;
+  items?: SavedReport[] | null;
   person: string;
   project: string;
   days: number;
   total: number | null;
-  onApply: (view: Dashboard) => void;
+  onApply: (view: SavedReport) => void;
 }) {
   const views = items || [];
-  const saveView = useDashboardMutation();
+  const saveView = useSavedReportMutation();
   const form = useForm({
-    resolver: zodResolver(dashboardSchema),
+    resolver: zodResolver(savedReportSchema),
     defaultValues: { name: "", hours: 0 },
   });
   const name = form.watch("name");

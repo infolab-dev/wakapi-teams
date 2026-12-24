@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ApiError } from "../../api/client";
 import { Alert, Button, Select } from "../../components/ui";
-import { useGitSources, useGitStats } from "../../hooks";
+import { useGitSources, useGitStats } from "../../api/queries";
 import type { ReportDays } from "../../lib/days";
 
 const names: Record<string, string> = {

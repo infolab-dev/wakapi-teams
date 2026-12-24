@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "react-router";
 import { NameForm } from "../components/NameForm";
 import { Alert, Card } from "../components/ui";
-import { refreshMe, useMe, useTeamMutation } from "../hooks";
+import { refreshMe, useMe, useTeamMutation } from "../api/queries";
 
 export function HomePage() {
   const me = useMe();

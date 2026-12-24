@@ -1,4 +1,4 @@
-import { chromium } from "playwright-core";
+import { chromium } from "../web/node_modules/playwright-core/index.mjs";
 import fs from "node:fs";
 import path from "node:path";
 

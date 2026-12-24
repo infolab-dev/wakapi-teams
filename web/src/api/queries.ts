@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./api/client";
-import { keys } from "./api/keys";
+import { api, ApiError } from "./client";
+import { keys } from "./keys";
 import {
   gitChoicesSchema,
   gitStatsSchema,
   integrationSchema,
   meSchema,
   reportSchema,
-} from "./api/schemas";
-import type { Me, Role } from "./api/types";
-import type { ReportDays } from "./lib/days";
+} from "./schemas";
+import type { Me, Role } from "./types";
+import type { ReportDays } from "../lib/days";
 
 export function fetchMe() {
   return api("me", undefined, meSchema);
@@ -115,7 +115,7 @@ export function usePriceMutation(team: number) {
   });
 }
 
-export function useDashboardMutation() {
+export function useSavedReportMutation() {
   const refresh = useInvalidateMe();
   return useMutation({
     mutationFn: (view: Record<string, unknown>) => api("dashboard", view),

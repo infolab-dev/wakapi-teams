@@ -24,7 +24,7 @@ export const priceSchema = z.object({
   cached: z.coerce.number().min(0).max(1_000_000),
 });
 
-export const dashboardSchema = z.object({
+export const savedReportSchema = z.object({
   name: z.string().trim().min(1).max(40),
   hours: z.coerce.number().min(0).max(100000),
 });
@@ -34,4 +34,4 @@ export type NameValues = z.infer<typeof nameSchema>;
 export type OrgValues = z.infer<typeof orgSchema>;
 export type PrivacyValues = z.infer<typeof privacySchema>;
 export type PriceValues = z.infer<typeof priceSchema>;
-export type DashboardValues = z.infer<typeof dashboardSchema>;
+export type SavedReportValues = z.infer<typeof savedReportSchema>;

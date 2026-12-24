@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { nameSchema, type NameValues } from "../schemas";
+import { nameSchema, type NameValues } from "../forms/schemas";
 import { Button, Input } from "./ui";
 
 export function NameForm({

@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router";
-import { isUnauthorized, useMe } from "../hooks";
+import { isUnauthorized, useMe } from "../api/queries";
 import { Alert } from "./ui";
 
 export function Loading() {

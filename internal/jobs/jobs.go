@@ -2,23 +2,24 @@ package jobs
 
 import (
 	"context"
+	"time"
+
 	"github.com/infolab-dev/wakapi-teams/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
-	"time"
 )
 
-type Args struct{}
+type MaintenanceArgs struct{}
 
-func (Args) Kind() string { return "teams_maintenance" }
+func (MaintenanceArgs) Kind() string { return "teams_maintenance" }
 
 type maintenance struct {
-	river.WorkerDefaults[Args]
+	river.WorkerDefaults[MaintenanceArgs]
 	db *pgxpool.Pool
 }
 
-func (w *maintenance) Work(ctx context.Context, _ *river.Job[Args]) error {
+func (w *maintenance) Work(ctx context.Context, _ *river.Job[MaintenanceArgs]) error {
 	tx, err := w.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -37,7 +38,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool) error {
 	river.AddWorker(workers, &maintenance{db: pool})
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers, Queues: map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 1}},
-		PeriodicJobs: []*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(15*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return Args{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})},
+		PeriodicJobs: []*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(15*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return MaintenanceArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})},
 	})
 	if err != nil {
 		return err

@@ -1,7 +1,7 @@
 # Wakapi Teams
 
 These instructions apply to the whole repository. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-and [the architecture guide](docs/architecture.md) before changing the design.
+and [the architecture guide](docs/architecture.ru.md) before changing the design.
 
 ## Project layout
 
@@ -9,12 +9,15 @@ and [the architecture guide](docs/architecture.md) before changing the design.
   The `migrate` and `worker` commands run database migrations and River jobs separately.
 - `internal/httpapi` owns routes, sessions and access checks. Keep the route definitions
   and [OpenAPI contract](docs/openapi.yaml) in sync.
+- `internal/teams` applies membership and consent changes.
 - `internal/analytics` calculates reports. Keep time windows, consent boundaries and
   project filters consistent across interactive and scheduled reports.
 - `internal/git` contains provider adapters. Use mocked responses for provider tests.
 - `internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
-- `web/` contains the Vite, React and TypeScript sources. Edit sources directly.
+- `web/` contains the Vite, React and TypeScript sources and `web/package.json`. Edit sources directly.
   The build generates `web/dist/` and the root `teams` binary. Keep both out of commits.
+- `scripts/` holds local build, database checks and the synthetic preview.
+  `deploy/` holds the release and live browser scripts.
 
 ## Data and access
 
@@ -38,12 +41,12 @@ Run commands from the repository root. Use the Go version in `go.mod`, Node.js 2
 and npm. Install PostgreSQL command-line tools for database checks.
 
 - Format changed Go files with `gofmt`. Follow the existing style for TypeScript and React.
-- Run `sh ops/build.sh` for code changes. It installs locked frontend dependencies,
+- Run `sh scripts/build.sh` for code changes. It installs locked frontend dependencies,
   builds assets, checks cost calculations, runs Go tests and vet, and builds for Linux amd64.
-- Run `sh ops/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates
+- Run `sh scripts/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates
   a temporary local cluster and tests isolation, migrations, background work and restore.
 - Run `go test -race ./...` for concurrency changes. For UI changes, check desktop
-  and mobile layouts with synthetic data. Use `node ops/preview.mjs` to refresh the preview.
+  and mobile layouts with synthetic data. Use `node scripts/preview.mjs` to refresh the preview.
 - For documentation-only changes, check referenced paths and commands and run
   `git diff --cached --check` after staging.
 
@@ -51,6 +54,6 @@ and npm. Install PostgreSQL command-line tools for database checks.
 
 Keep changes focused. Review the staged diff for unrelated files and sensitive data.
 Report the checks performed and any gaps. Follow the requested branch and release workflow.
-`ops/release.sh` publishes code and changes a running deployment. `ops/browser.mjs`
+`deploy/release.sh` publishes code and changes a running deployment. `deploy/browser.mjs`
 uses live credentials and creates temporary data. Run these scripts only for authorized
 release or live verification tasks.

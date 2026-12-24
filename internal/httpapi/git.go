@@ -3,13 +3,14 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"github.com/infolab-dev/wakapi-teams/internal/analytics"
-	"github.com/infolab-dev/wakapi-teams/internal/git"
-	"github.com/infolab-dev/wakapi-teams/internal/store"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/infolab-dev/wakapi-teams/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/internal/git"
+	"github.com/infolab-dev/wakapi-teams/internal/store"
 )
 
 func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
@@ -23,7 +24,7 @@ func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
 		problem(w, 403)
 		return
 	}
-	sources, e := git.Sources(id)
+	sources, e := git.Sources(id, a.cfg.GitSources, a.cfg.PublicRepository)
 	if e != nil {
 		send(w, 503, map[string]string{"error": "config"})
 		return

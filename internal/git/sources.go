@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 
 	"strings"
@@ -24,7 +23,12 @@ type Source struct {
 	Token    string `json:"token"`
 	Email    string `json:"email"`
 }
-type Choice struct{ ID, Provider, Repo, Host string }
+type Choice struct {
+	ID       string `json:"ID"`
+	Provider string `json:"Provider"`
+	Repo     string `json:"Repo"`
+	Host     string `json:"Host"`
+}
 
 var segment = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 var errConfig = errors.New("invalid Git configuration")
@@ -77,16 +81,16 @@ func (s Source) Base() (string, error) {
 	}
 	return "", errConfig
 }
-func Sources(team int) ([]Source, error) {
+func Sources(team int, raw, legacy string) ([]Source, error) {
 	var all []Source
-	if raw := os.Getenv("GIT_SOURCES"); raw != "" {
+	if raw != "" {
 		d := json.NewDecoder(strings.NewReader(raw))
 		d.DisallowUnknownFields()
 		if d.Decode(&all) != nil || d.Decode(new(any)) != io.EOF {
 			return nil, errConfig
 		}
 	}
-	if legacy := os.Getenv("PUBLIC_REPOSITORY"); legacy != "" {
+	if legacy != "" {
 		provider, repo, _ := strings.Cut(legacy, ":")
 		all = append([]Source{{ID: "default", Provider: provider, Repo: repo}}, all...)
 	}

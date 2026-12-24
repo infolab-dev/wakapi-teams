@@ -6,6 +6,7 @@ import (
 	"fmt"
 	migrations "github.com/infolab-dev/wakapi-teams/db"
 	"github.com/infolab-dev/wakapi-teams/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/internal/config"
 	"github.com/infolab-dev/wakapi-teams/internal/jobs"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http/httptest"
@@ -19,7 +20,7 @@ import (
 func TestIsolation(t *testing.T) {
 	dsn := os.Getenv("TEAMS_TEST_DSN")
 	if dsn == "" {
-		t.Skip("run sh ops/check-db.sh")
+		t.Skip("run sh scripts/check-db.sh")
 	}
 	ctx := context.Background()
 	db, e := pgxpool.New(ctx, dsn)
@@ -30,7 +31,7 @@ func TestIsolation(t *testing.T) {
 	if db.Config().ConnConfig.Database != "teams_qa" {
 		t.Fatal("expected isolated database")
 	}
-	a := app{db: db, source: db}
+	a := app{db: db, source: db, cfg: config.Config{Owner: "one"}}
 	if e = migrations.Migrate(ctx, db); e != nil {
 		t.Fatal(e)
 	}
@@ -77,8 +78,7 @@ func TestIsolation(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	t.Setenv("PUBLIC_REPOSITORY", "")
-	t.Setenv("GIT_SOURCES", `[{"id":"demo","team":1,"provider":"gitlab","repo":"demo/api","instance":"https://lab.invalid","token":"not-for-browser"}]`)
+	a.cfg.GitSources = `[{"id":"demo","team":1,"provider":"gitlab","repo":"demo/api","instance":"https://lab.invalid","token":"not-for-browser"}]`
 	for _, tc := range []struct {
 		actor, path string
 		code        int

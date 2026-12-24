@@ -54,13 +54,12 @@ func TestGitProviders(t *testing.T) {
 	}
 }
 func TestSourceScope(t *testing.T) {
-	t.Setenv("PUBLIC_REPOSITORY", "github:a/b")
-	t.Setenv("GIT_SOURCES", `[{"id":"work","team":7,"provider":"gitlab","instance":"https://forge.invalid","repo":"org/x","token":"fixture"}]`)
-	a, e := Sources(7)
+	raw := `[{"id":"work","team":7,"provider":"gitlab","instance":"https://forge.invalid","repo":"org/x","token":"fixture"}]`
+	a, e := Sources(7, raw, "github:a/b")
 	if e != nil || len(a) != 2 {
 		t.Fatal(e)
 	}
-	b, e := Sources(8)
+	b, e := Sources(8, raw, "github:a/b")
 	if e != nil || len(b) != 1 || b[0].ID != "default" {
 		t.Fatal("team isolation")
 	}
@@ -72,8 +71,7 @@ func TestSourceScope(t *testing.T) {
 		}
 	}
 	for _, config := range []string{`[{"id":"work","provider":"github","repo":"org/x","token":"fixture"}]`, `[{"id":"default","provider":"github","repo":"org/x"}]`, `[{"id":"work","provider":"gitlab","repo":"org/../x"}]`} {
-		t.Setenv("GIT_SOURCES", config)
-		if _, e := Sources(7); e == nil {
+		if _, e := Sources(7, config, "github:a/b"); e == nil {
 			t.Fatal("invalid configuration accepted")
 		}
 	}

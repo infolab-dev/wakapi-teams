@@ -6,7 +6,7 @@ export type Member = {
   role: Role;
 };
 
-export type Dashboard = {
+export type SavedReport = {
   team?: number;
   username?: string;
   name: string;
@@ -47,7 +47,7 @@ export type Team = {
   role: Role;
   projects: string;
   delegated_at: string | null;
-  views?: Dashboard[] | null;
+  views?: SavedReport[] | null;
   cadence?: number | null;
   expires?: string | null;
   editions?: Edition[] | null;

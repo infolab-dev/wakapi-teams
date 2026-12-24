@@ -2,17 +2,22 @@ package config
 
 import (
 	"errors"
+	"net/url"
+
 	"github.com/caarlos0/env/v11"
 	"github.com/go-playground/validator/v10"
-	"net/url"
 )
 
+var ErrDatabase = errors.New("database configuration")
+
 type Config struct {
-	Database string `env:"DATABASE_URL" validate:"required"`
-	Source   string `env:"SOURCE_URL" validate:"required"`
-	Public   string `env:"PUBLIC_URL" validate:"required"`
-	Wakapi   string `env:"WAKAPI_URL" validate:"required"`
-	Owner    string `env:"OWNER" validate:"required"`
+	Database         string `env:"DATABASE_URL" validate:"required"`
+	Source           string `env:"SOURCE_URL" validate:"required"`
+	Public           string `env:"PUBLIC_URL" validate:"required"`
+	Wakapi           string `env:"WAKAPI_URL" validate:"required"`
+	Owner            string `env:"OWNER" validate:"required"`
+	GitSources       string `env:"GIT_SOURCES"`
+	PublicRepository string `env:"PUBLIC_REPOSITORY"`
 }
 
 func Load() (Config, error) {
@@ -27,4 +32,14 @@ func Load() (Config, error) {
 		}
 	}
 	return c, nil
+}
+
+func DatabaseURL() (string, error) {
+	var c struct {
+		Database string `env:"DATABASE_URL" validate:"required"`
+	}
+	if env.Parse(&c) != nil || validator.New().Struct(c) != nil {
+		return "", ErrDatabase
+	}
+	return c.Database, nil
 }

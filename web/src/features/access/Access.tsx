@@ -7,7 +7,7 @@ import {
   privacySchema,
   type OrgValues,
   type PrivacyValues,
-} from "../../schemas";
+} from "../../forms/schemas";
 
 export const roles = {
   member: "Участник",

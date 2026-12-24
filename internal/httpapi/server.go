@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,8 +26,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-var ErrDB = errors.New("database configuration")
 
 type app struct {
 	cache      *git.Cache
@@ -99,7 +98,21 @@ func member(f func(http.ResponseWriter, *http.Request, string)) gin.HandlerFunc 
 	return func(c *gin.Context) { f(c.Writer, c.Request, c.GetString("user")) }
 }
 func (a *app) report(w http.ResponseWriter, r *http.Request, u string) {
-	analytics.Service{DB: a.db, Source: a.source}.Report(w, r, u)
+	team, _ := strconv.Atoi(r.URL.Query().Get("team"))
+	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+	result, err := analytics.Service{DB: a.db, Source: a.source}.Build(r.Context(), u, analytics.Query{
+		Team: team, Days: days, Period: r.URL.Query().Get("period"), Ending: r.URL.Query().Get("ending"),
+	})
+	if err != nil {
+		var fault analytics.Fault
+		if errors.As(err, &fault) {
+			response.Problem(w, fault.Code)
+			return
+		}
+		response.Problem(w, 503)
+		return
+	}
+	response.Send(w, 200, result)
 }
 func (a *app) routes() http.Handler {
 	m := gin.New()

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Team } from "../../api/types";
 import { Alert, Button, Input, Select } from "../../components/ui";
-import { fetchReport, useIntegrationMutation } from "../../hooks";
+import { fetchReport, useIntegrationMutation } from "../../api/queries";
 
 export function Schedule({ team }: { team: Team }) {
   const [token, setToken] = useState("");

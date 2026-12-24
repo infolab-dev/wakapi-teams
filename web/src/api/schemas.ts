@@ -8,7 +8,7 @@ export const memberSchema = z.object({
   role: roleSchema,
 });
 
-export const dashboardSchema = z.object({
+export const savedReportSchema = z.object({
   team: z.number().optional(),
   username: z.string().optional(),
   name: z.string(),
@@ -49,7 +49,7 @@ export const teamSchema = z.object({
   role: roleSchema,
   projects: z.string(),
   delegated_at: z.string().nullable(),
-  views: z.array(dashboardSchema).nullable().optional(),
+  views: z.array(savedReportSchema).nullable().optional(),
   cadence: z.number().nullable().optional(),
   expires: z.string().nullable().optional(),
   editions: z.array(editionSchema).nullable().optional(),

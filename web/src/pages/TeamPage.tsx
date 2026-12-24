@@ -7,7 +7,7 @@ import { Access, History } from "../features/access/Access";
 import { Schedule } from "../features/schedule/Schedule";
 import { Members } from "../features/team/Members";
 import { TeamNav } from "../features/team/TeamNav";
-import { refreshMe, useMe, useTeamMutation } from "../hooks";
+import { refreshMe, useMe, useTeamMutation } from "../api/queries";
 import { useUi } from "../store/ui";
 
 const Report = lazy(() =>

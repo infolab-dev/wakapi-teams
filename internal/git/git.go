@@ -39,10 +39,16 @@ type review struct {
 	State        string
 }
 type Stats struct {
-	Repo                                                   string
-	Commits, Opened, Merged, MergeSample, Reviewed, Sample int
-	MeanMergeHours, MeanReviewHours                        float64
-	Truncated                                              bool
+	Repo            string  `json:"Repo"`
+	Commits         int     `json:"Commits"`
+	Opened          int     `json:"Opened"`
+	Merged          int     `json:"Merged"`
+	MergeSample     int     `json:"MergeSample"`
+	Reviewed        int     `json:"Reviewed"`
+	Sample          int     `json:"Sample"`
+	MeanMergeHours  float64 `json:"MeanMergeHours"`
+	MeanReviewHours float64 `json:"MeanReviewHours"`
+	Truncated       bool    `json:"Truncated"`
 }
 type fetchFunc func(string, any) error
 

@@ -7,7 +7,27 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const acceptInvite = `-- name: AcceptInvite :execrows
+UPDATE members SET joined=now(),projects=$3 WHERE team=$1 AND username=$2 AND joined IS NULL
+`
+
+type AcceptInviteParams struct {
+	Team     int32
+	Username string
+	Projects string
+}
+
+func (q *Queries) AcceptInvite(ctx context.Context, arg AcceptInviteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, acceptInvite, arg.Team, arg.Username, arg.Projects)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const createEditions = `-- name: CreateEditions :exec
 INSERT INTO editions(team,ending,days)
@@ -32,6 +52,106 @@ type CreateSessionParams struct {
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
 	_, err := q.db.Exec(ctx, createSession, arg.Digest, arg.Username)
 	return err
+}
+
+const createTeam = `-- name: CreateTeam :execrows
+WITH t AS (INSERT INTO teams(name,owner_name) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id)
+ INSERT INTO members(team,username,joined) SELECT id,$2,now() FROM t
+`
+
+type CreateTeamParams struct {
+	Name     string
+	Username string
+}
+
+func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createTeam, arg.Name, arg.Username)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePrice = `-- name: DeletePrice :execrows
+DELETE FROM prices p USING teams t WHERE t.id=$1 AND t.owner_name=$2 AND p.team=t.id AND p.model=$3 AND p.effective=$4::text::date
+`
+
+type DeletePriceParams struct {
+	ID        int32
+	OwnerName string
+	Model     string
+	Column4   string
+}
+
+func (q *Queries) DeletePrice(ctx context.Context, arg DeletePriceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePrice,
+		arg.ID,
+		arg.OwnerName,
+		arg.Model,
+		arg.Column4,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteSavedReport = `-- name: DeleteSavedReport :execrows
+DELETE FROM dashboards WHERE team=$1 AND username=$2 AND name=$3
+`
+
+type DeleteSavedReportParams struct {
+	Team     int32
+	Username string
+	Name     string
+}
+
+func (q *Queries) DeleteSavedReport(ctx context.Context, arg DeleteSavedReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSavedReport, arg.Team, arg.Username, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteTeam = `-- name: DeleteTeam :execrows
+DELETE FROM teams WHERE id=$1 AND owner_name=$2
+`
+
+type DeleteTeamParams struct {
+	ID        int32
+	OwnerName string
+}
+
+func (q *Queries) DeleteTeam(ctx context.Context, arg DeleteTeamParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTeam, arg.ID, arg.OwnerName)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const editionAllowed = `-- name: EditionAllowed :one
+SELECT EXISTS(SELECT 1 FROM editions e JOIN teams t ON t.id=e.team WHERE e.team=$1 AND t.owner_name=$2 AND ending::text=$3::text AND days=$4)
+`
+
+type EditionAllowedParams struct {
+	Team      int32
+	OwnerName string
+	Column3   string
+	Days      int32
+}
+
+func (q *Queries) EditionAllowed(ctx context.Context, arg EditionAllowedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, editionAllowed,
+		arg.Team,
+		arg.OwnerName,
+		arg.Column3,
+		arg.Days,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const endSession = `-- name: EndSession :exec
@@ -59,6 +179,30 @@ func (q *Queries) IntegrationOwner(ctx context.Context, arg IntegrationOwnerPara
 	return owner_name, err
 }
 
+const inviteMember = `-- name: InviteMember :execrows
+INSERT INTO members(team,username,role) SELECT id,$3,$4 FROM teams t WHERE id=$1 AND (owner_name=$2 OR ($4='member' AND EXISTS(SELECT 1 FROM members WHERE team=t.id AND username=$2 AND joined IS NOT NULL AND role='lead'))) ON CONFLICT DO NOTHING
+`
+
+type InviteMemberParams struct {
+	ID        int32
+	OwnerName string
+	Username  string
+	Role      string
+}
+
+func (q *Queries) InviteMember(ctx context.Context, arg InviteMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, inviteMember,
+		arg.ID,
+		arg.OwnerName,
+		arg.Username,
+		arg.Role,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const isOwner = `-- name: IsOwner :one
 SELECT EXISTS (SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2)
 `
@@ -73,6 +217,25 @@ func (q *Queries) IsOwner(ctx context.Context, arg IsOwnerParams) (bool, error) 
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const issueToken = `-- name: IssueToken :execrows
+INSERT INTO integrations(team,digest,expires) SELECT id,$3,now()+interval '30 days' FROM teams WHERE id=$1 AND owner_name=$2
+ ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires
+`
+
+type IssueTokenParams struct {
+	ID        int32
+	OwnerName string
+	Digest    []byte
+}
+
+func (q *Queries) IssueToken(ctx context.Context, arg IssueTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, issueToken, arg.ID, arg.OwnerName, arg.Digest)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const logAction = `-- name: LogAction :exec
@@ -112,6 +275,27 @@ func (q *Queries) MemberRole(ctx context.Context, arg MemberRoleParams) (string,
 	return role, err
 }
 
+const profileTeams = `-- name: ProfileTeams :one
+SELECT coalesce(json_agg(x ORDER BY id),'[]')::text FROM
+ (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
+ (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=$1) AS views,
+ CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
+ CASE WHEN t.owner_name=$1 THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
+ CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
+ CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(p ORDER BY effective DESC) FROM prices p WHERE p.team=t.id) END AS prices,
+ CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
+ CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
+ FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
+ FROM teams t JOIN members m ON t.id=m.team WHERE m.username=$1) x
+`
+
+func (q *Queries) ProfileTeams(ctx context.Context, username string) (string, error) {
+	row := q.db.QueryRow(ctx, profileTeams, username)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const removeExpiredSessions = `-- name: RemoveExpiredSessions :exec
 DELETE FROM sessions WHERE expires<=now()
 `
@@ -128,6 +312,24 @@ UPDATE integrations SET digest=null,expires=null WHERE expires<=now()
 func (q *Queries) RemoveExpiredTokens(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, removeExpiredTokens)
 	return err
+}
+
+const removeMember = `-- name: RemoveMember :execrows
+DELETE FROM members m USING teams t WHERE m.team=t.id AND t.id=$1 AND m.username=$3 AND m.username<>t.owner_name AND ($2=t.owner_name OR m.username=$2)
+`
+
+type RemoveMemberParams struct {
+	ID        int32
+	OwnerName string
+	Username  string
+}
+
+func (q *Queries) RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeMember, arg.ID, arg.OwnerName, arg.Username)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const removeOldAudit = `-- name: RemoveOldAudit :exec
@@ -148,6 +350,88 @@ func (q *Queries) RemoveOldEditions(ctx context.Context) error {
 	return err
 }
 
+const revokeToken = `-- name: RevokeToken :execrows
+UPDATE integrations SET digest=null,expires=null FROM teams WHERE id=$1 AND team=id AND owner_name=$2
+`
+
+type RevokeTokenParams struct {
+	ID        int32
+	OwnerName string
+}
+
+func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeToken, arg.ID, arg.OwnerName)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const savePrice = `-- name: SavePrice :execrows
+INSERT INTO prices (team,model,effective,input,output,cached)
+ SELECT id,$3,$4::text::date,$5,$6,$7 FROM teams WHERE id=$1 AND owner_name=$2
+ ON CONFLICT(team,model,effective) DO UPDATE SET input=$5,output=$6,cached=$7
+`
+
+type SavePriceParams struct {
+	ID        int32
+	OwnerName string
+	Model     string
+	Column4   string
+	Input     float64
+	Output    float64
+	Cached    float64
+}
+
+func (q *Queries) SavePrice(ctx context.Context, arg SavePriceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, savePrice,
+		arg.ID,
+		arg.OwnerName,
+		arg.Model,
+		arg.Column4,
+		arg.Input,
+		arg.Output,
+		arg.Cached,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const saveSavedReport = `-- name: SaveSavedReport :execrows
+INSERT INTO dashboards (team,username,name,days,person,project,hours)
+ SELECT members.team,members.username,$3,$4,$5,$6,$7 FROM members
+ WHERE members.team=$1 AND members.username=$2 AND members.joined IS NOT NULL
+ ON CONFLICT(team,username,name) DO UPDATE SET days=$4,person=$5,project=$6,hours=$7
+`
+
+type SaveSavedReportParams struct {
+	Team     int32
+	Username string
+	Name     string
+	Days     int32
+	Person   string
+	Project  string
+	Hours    int32
+}
+
+func (q *Queries) SaveSavedReport(ctx context.Context, arg SaveSavedReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveSavedReport,
+		arg.Team,
+		arg.Username,
+		arg.Name,
+		arg.Days,
+		arg.Person,
+		arg.Project,
+		arg.Hours,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const sessionUser = `-- name: SessionUser :one
 SELECT username FROM sessions WHERE digest=$1 AND expires>now()
 `
@@ -157,4 +441,141 @@ func (q *Queries) SessionUser(ctx context.Context, digest []byte) (string, error
 	var username string
 	err := row.Scan(&username)
 	return username, err
+}
+
+const setCadence = `-- name: SetCadence :execrows
+INSERT INTO integrations(team,cadence) SELECT id,$3 FROM teams WHERE id=$1 AND owner_name=$2 ON CONFLICT(team) DO UPDATE SET cadence=excluded.cadence
+`
+
+type SetCadenceParams struct {
+	ID        int32
+	OwnerName string
+	Cadence   int32
+}
+
+func (q *Queries) SetCadence(ctx context.Context, arg SetCadenceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setCadence, arg.ID, arg.OwnerName, arg.Cadence)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const shareAccess = `-- name: ShareAccess :execrows
+UPDATE members SET delegated_at=now() WHERE team=$1 AND username=$2 AND joined IS NOT NULL AND role<>'viewer'
+`
+
+type ShareAccessParams struct {
+	Team     int32
+	Username string
+}
+
+func (q *Queries) ShareAccess(ctx context.Context, arg ShareAccessParams) (int64, error) {
+	result, err := q.db.Exec(ctx, shareAccess, arg.Team, arg.Username)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unshareAccess = `-- name: UnshareAccess :execrows
+UPDATE members SET delegated_at=NULL WHERE team=$1 AND username=$2 AND joined IS NOT NULL AND role<>'viewer'
+`
+
+type UnshareAccessParams struct {
+	Team     int32
+	Username string
+}
+
+func (q *Queries) UnshareAccess(ctx context.Context, arg UnshareAccessParams) (int64, error) {
+	result, err := q.db.Exec(ctx, unshareAccess, arg.Team, arg.Username)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateOrganization = `-- name: UpdateOrganization :execrows
+UPDATE teams SET organization=$3 WHERE id=$1 AND owner_name=$2
+`
+
+type UpdateOrganizationParams struct {
+	ID           int32
+	OwnerName    string
+	Organization string
+}
+
+func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateOrganization, arg.ID, arg.OwnerName, arg.Organization)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateProjects = `-- name: UpdateProjects :execrows
+UPDATE members SET projects=$3 WHERE team=$1 AND username=$2 AND joined IS NOT NULL
+`
+
+type UpdateProjectsParams struct {
+	Team     int32
+	Username string
+	Projects string
+}
+
+func (q *Queries) UpdateProjects(ctx context.Context, arg UpdateProjectsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateProjects, arg.Team, arg.Username, arg.Projects)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const visibleMembers = `-- name: VisibleMembers :many
+SELECT m.username,
+ (CASE WHEN t.owner_name=$2 OR m.username=$2 THEN m.joined ELSE greatest(m.joined,m.delegated_at) END)::timestamptz AS since,
+ (t.owner_name=m.username AND m.username=$2)::boolean AS owner,
+ m.projects
+ FROM members m JOIN teams t ON t.id=m.team
+ JOIN members v ON v.team=m.team AND v.username=$2 AND v.joined IS NOT NULL
+ WHERE t.id=$1 AND m.joined IS NOT NULL AND m.role<>'viewer'
+ AND (t.owner_name=$2 OR m.username=$2 OR (v.role IN ('viewer','lead') AND m.delegated_at IS NOT NULL))
+ ORDER BY m.username
+`
+
+type VisibleMembersParams struct {
+	ID        int32
+	OwnerName string
+}
+
+type VisibleMembersRow struct {
+	Username string
+	Since    pgtype.Timestamptz
+	Owner    bool
+	Projects string
+}
+
+func (q *Queries) VisibleMembers(ctx context.Context, arg VisibleMembersParams) ([]VisibleMembersRow, error) {
+	rows, err := q.db.Query(ctx, visibleMembers, arg.ID, arg.OwnerName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VisibleMembersRow{}
+	for rows.Next() {
+		var i VisibleMembersRow
+		if err := rows.Scan(
+			&i.Username,
+			&i.Since,
+			&i.Owner,
+			&i.Projects,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

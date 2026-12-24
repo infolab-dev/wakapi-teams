@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { Navigate } from "react-router";
 import { Brand } from "../components/Brand";
 import { Alert, Button, Input } from "../components/ui";
-import { useLogin, useMe } from "../hooks";
-import { loginSchema, type LoginValues } from "../schemas";
+import { useLogin, useMe } from "../api/queries";
+import { loginSchema, type LoginValues } from "../forms/schemas";
 
 export function LoginPage() {
   const me = useMe();

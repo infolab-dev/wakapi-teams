@@ -5,6 +5,6 @@ web/dist/*
 !web/dist/.keep
 test-results/
 playwright-report/
-teams
+/teams
 *.log
 .DS_Store

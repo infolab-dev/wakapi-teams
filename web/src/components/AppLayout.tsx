@@ -1,5 +1,5 @@
 import { Outlet, useNavigate } from "react-router";
-import { useLogout, useMe } from "../hooks";
+import { useLogout, useMe } from "../api/queries";
 import { Brand } from "./Brand";
 import { Alert, Button } from "./ui";
 

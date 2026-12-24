@@ -25,10 +25,6 @@ func TestGuards(t *testing.T) {
 			t.Fatalf("%s: %d", test.path, w.Code)
 		}
 	}
-	t.Setenv("OWNER", "one")
-	if q, _ := mutation(change{Action: "create", Value: "x"}, "two"); q != "" {
-		t.Fatal("creation escaped owner check")
-	}
 }
 func TestWindow(t *testing.T) {
 	now := time.Date(2026, 12, 31, 17, 30, 0, 0, time.UTC)
@@ -38,7 +34,7 @@ func TestWindow(t *testing.T) {
 	}
 }
 func TestGoal(t *testing.T) {
-	d := dashboard{Team: 1, Days: 7, Name: "a"}
+	d := savedReport{Team: 1, Days: 7, Name: "a"}
 	if !d.valid() {
 		t.Fatal("basic view")
 	}

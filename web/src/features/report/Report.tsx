@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { keys } from "../../api/keys";
-import type { Dashboard, Price } from "../../api/types";
+import type { Price, SavedReport } from "../../api/types";
 import { Alert, Button, Card, Select } from "../../components/ui";
-import { AI } from "../ai/AI";
+import { Usage } from "../ai/Usage";
 import { Git } from "../git/Git";
 import { Prices } from "../prices/Prices";
-import { Views } from "../views/Views";
-import { useReport } from "../../hooks";
+import { SavedReports } from "../saved-reports/SavedReports";
+import { useReport } from "../../api/queries";
 import { downloadCsv } from "../../lib/csv";
 import { parseDays, reportDays } from "../../lib/days";
 import { duration } from "../../lib/format";
@@ -25,7 +25,7 @@ export function Report({
   owner: boolean;
   own: boolean;
   prices: Price[];
-  views?: Dashboard[] | null;
+  views?: SavedReport[] | null;
 }) {
   const [params, setParams] = useSearchParams();
   const days = parseDays(params.get("days"));
@@ -115,7 +115,7 @@ export function Report({
         </nav>
       </div>
       {owner && <Git key={days} team={team} days={days} />}
-      <Views
+      <SavedReports
         team={team}
         items={views}
         person={person}
@@ -160,7 +160,7 @@ export function Report({
               </Card>
             ))}
           </div>
-          <AI
+          <Usage
             rows={rows}
             prev={previous.data?.rows}
             project={project}

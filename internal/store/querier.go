@@ -9,18 +9,37 @@ import (
 )
 
 type Querier interface {
+	AcceptInvite(ctx context.Context, arg AcceptInviteParams) (int64, error)
 	CreateEditions(ctx context.Context) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
+	CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, error)
+	DeletePrice(ctx context.Context, arg DeletePriceParams) (int64, error)
+	DeleteSavedReport(ctx context.Context, arg DeleteSavedReportParams) (int64, error)
+	DeleteTeam(ctx context.Context, arg DeleteTeamParams) (int64, error)
+	EditionAllowed(ctx context.Context, arg EditionAllowedParams) (bool, error)
 	EndSession(ctx context.Context, digest []byte) error
 	IntegrationOwner(ctx context.Context, arg IntegrationOwnerParams) (string, error)
+	InviteMember(ctx context.Context, arg InviteMemberParams) (int64, error)
 	IsOwner(ctx context.Context, arg IsOwnerParams) (bool, error)
+	IssueToken(ctx context.Context, arg IssueTokenParams) (int64, error)
 	LogAction(ctx context.Context, arg LogActionParams) error
 	MemberRole(ctx context.Context, arg MemberRoleParams) (string, error)
+	ProfileTeams(ctx context.Context, username string) (string, error)
 	RemoveExpiredSessions(ctx context.Context) error
 	RemoveExpiredTokens(ctx context.Context) error
+	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
 	RemoveOldAudit(ctx context.Context) error
 	RemoveOldEditions(ctx context.Context) error
+	RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error)
+	SavePrice(ctx context.Context, arg SavePriceParams) (int64, error)
+	SaveSavedReport(ctx context.Context, arg SaveSavedReportParams) (int64, error)
 	SessionUser(ctx context.Context, digest []byte) (string, error)
+	SetCadence(ctx context.Context, arg SetCadenceParams) (int64, error)
+	ShareAccess(ctx context.Context, arg ShareAccessParams) (int64, error)
+	UnshareAccess(ctx context.Context, arg UnshareAccessParams) (int64, error)
+	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (int64, error)
+	UpdateProjects(ctx context.Context, arg UpdateProjectsParams) (int64, error)
+	VisibleMembers(ctx context.Context, arg VisibleMembersParams) ([]VisibleMembersRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

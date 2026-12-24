@@ -2,9 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { Activity, Price } from "../../api/types";
 import { Alert, Button, Card, Input, Select } from "../../components/ui";
-import { usePriceMutation } from "../../hooks";
+import { usePriceMutation } from "../../api/queries";
 import { estimate } from "../../lib/estimate";
-import { priceSchema } from "../../schemas";
+import { priceSchema } from "../../forms/schemas";
 
 export function Prices({
   rows,

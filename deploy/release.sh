@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 test -z "$(git status --porcelain)"
-sh ops/build.sh
+sh scripts/build.sh
 test -z "$(git status --porcelain)"
 git push origin HEAD:main
 rev=$(git rev-parse HEAD)

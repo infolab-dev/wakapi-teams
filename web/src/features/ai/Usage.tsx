@@ -3,7 +3,7 @@ import { Card } from "../../components/ui";
 import { duration, formatNumber } from "../../lib/format";
 import { filterRows, sum } from "../../lib/report";
 
-export function AI({
+export function Usage({
   rows,
   prev,
   project,

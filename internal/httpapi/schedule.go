@@ -1,57 +1,55 @@
 package httpapi
 
 import (
-	"github.com/infolab-dev/wakapi-teams/internal/store"
-
 	"crypto/rand"
 	"encoding/base64"
-
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/infolab-dev/wakapi-teams/internal/store"
 )
 
 func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 	var d struct {
-		Team, Days int
-		Action     string
+		Team   int    `json:"team"`
+		Days   int    `json:"days"`
+		Action string `json:"action"`
 	}
 	if decode(r, &d) != nil {
 		problem(w, 400)
 		return
 	}
-	var sql, token string
-	args := []any{d.Team, u}
+	q := store.New(a.db)
+	var n int64
+	var e error
+	token := ""
 	switch d.Action {
 	case "issue":
 		secret := make([]byte, 32)
-		if _, e := rand.Read(secret); e != nil {
+		if _, err := rand.Read(secret); err != nil {
 			problem(w, 503)
 			return
 		}
 		token = base64.RawURLEncoding.EncodeToString(secret)
-		sql = `INSERT INTO integrations(team,digest,expires) SELECT id,$3,now()+interval '30 days' FROM teams WHERE id=$1 AND owner_name=$2
- ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires`
-		args = append(args, digest(token))
+		n, e = q.IssueToken(r.Context(), store.IssueTokenParams{ID: int32(d.Team), OwnerName: u, Digest: digest(token)})
 	case "revoke":
-		sql = "UPDATE integrations SET digest=null,expires=null FROM teams WHERE id=$1 AND team=id AND owner_name=$2"
+		n, e = q.RevokeToken(r.Context(), store.RevokeTokenParams{ID: int32(d.Team), OwnerName: u})
 	case "schedule":
 		if d.Days != 0 && d.Days != 1 && d.Days != 7 {
 			problem(w, 400)
 			return
 		}
-		sql = `INSERT INTO integrations(team,cadence) SELECT id,$3 FROM teams WHERE id=$1 AND owner_name=$2 ON CONFLICT(team) DO UPDATE SET cadence=excluded.cadence`
-		args = append(args, d.Days)
+		n, e = q.SetCadence(r.Context(), store.SetCadenceParams{ID: int32(d.Team), OwnerName: u, Cadence: int32(d.Days)})
 	default:
 		problem(w, 400)
 		return
 	}
-	n, e := a.db.Exec(r.Context(), sql, args...)
 	if e != nil {
 		problem(w, 503)
 		return
 	}
-	if n.RowsAffected() == 0 {
+	if n == 0 {
 		problem(w, 403)
 		return
 	}
