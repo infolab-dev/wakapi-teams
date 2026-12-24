@@ -1,3 +1,4 @@
+import {Report} from "./report"
 import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
@@ -24,6 +25,7 @@ function App(){
  <div className="row"><h1>Команды</h1>{me.admin&&<Field label="Название команды" button="Создать" action={v=>act('create',v)} disabled={busy}/>}</div>{alert}
  <nav>{me.teams.map(x=><button key={x.id} className={x===t?'':'light'} onClick={()=>select(x.id)}>{x.name}{!x.joined?' · приглашение':''}</button>)}</nav>
  {!t?<section>{me.admin?'Создайте первую команду.':'Приглашений пока нет. Передайте владельцу команды свой логин Wakapi.'}</section>:!t.joined?<section><h2>Приглашение от {t.owner}</h2><p>После вступления владелец увидит ваше активное время, названия проектов, языки, редакторы и показатели ИИ с момента согласия. Другие участники увидят ваш логин. Выход закроет доступ к статистике.</p><button onClick={()=>act('accept')}>Принять и открыть статистику</button> <button className="light" onClick={()=>act('remove',me.user)}>Отклонить</button></section>:<>
+ <Report key={t.id} team={t.id} api={api} own={own}/>
  <section><div className="row"><h2>Участники</h2>{own&&<Field label="Логин Wakapi" button="Пригласить" disabled={busy} action={v=>act('invite',v)}/>}</div>
  {t.members.map(x=><div className="person" key={x.user}><b>{x.user}</b><span>{x.user===t.owner?'Владелец':x.active?'Участник':'Ожидает ответа'}</span>
  {own&&x.user!==me.user&&<button className="light" onClick={()=>confirm('Закрыть доступ для '+x.user+'?')&&act('remove',x.user)}>{x.active?'Удалить':'Отозвать'}</button>}</div>)}

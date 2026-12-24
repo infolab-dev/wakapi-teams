@@ -3,6 +3,7 @@ package main
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestReadiness(t *testing.T) {
@@ -26,5 +27,12 @@ func TestGuards(t *testing.T) {
 	t.Setenv("OWNER", "one")
 	if q, _ := mutation(change{Action: "create", Value: "x"}, "two"); q != "" {
 		t.Fatal("creation escaped owner check")
+	}
+}
+func TestWindow(t *testing.T) {
+	now := time.Date(2026, 12, 31, 17, 30, 0, 0, time.UTC)
+	start, end := window(now, 7)
+	if end.Sub(start) != 144*time.Hour+30*time.Minute {
+		t.Fatal(start, end)
 	}
 }

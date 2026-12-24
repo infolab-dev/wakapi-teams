@@ -114,6 +114,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			send(w, 200, true)
 			return
 		}
+	case "GET /api/report":
+		a.report(w, r, user)
+		return
 	case "GET /api/me":
 		var teams []byte
 		e = a.db.QueryRow(ctx, `SELECT coalesce(json_agg(x ORDER BY id),'[]') FROM

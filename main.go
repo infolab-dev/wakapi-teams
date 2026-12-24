@@ -17,7 +17,7 @@ var version = "local"
 //go:embed web/index.html web/dist
 var files embed.FS
 
-type app struct{ db *pgxpool.Pool }
+type app struct{ db, source *pgxpool.Pool }
 
 func send(w http.ResponseWriter, n int, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -29,7 +29,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if a.db == nil || a.db.Ping(ctx) != nil {
+		if a.db == nil || a.db.Ping(ctx) != nil || a.source.Ping(ctx) != nil {
 			send(w, 503, false)
 			return
 		}
@@ -61,7 +61,12 @@ func main() {
 		log.Fatal("database configuration")
 	}
 	defer db.Close()
-	a := app{db: db}
+	source, e := pgxpool.New(context.Background(), os.Getenv("SOURCE_URL"))
+	if e != nil {
+		log.Fatal("source configuration")
+	}
+	defer source.Close()
+	a := app{db: db, source: source}
 	if a.migrate() != nil {
 		log.Fatal("migration failed")
 	}

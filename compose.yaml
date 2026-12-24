@@ -16,6 +16,7 @@ services:
       retries: 30
   app:
     image: alpine:3.22
+    networks: [default, wakapi]
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
@@ -28,7 +29,8 @@ services:
       OWNER: ${OWNER:?required}
       WAKAPI_URL: ${WAKAPI_URL:?required}
       PUBLIC_URL: ${PUBLIC_URL:?required}
-      DATABASE_URL: postgres://teams:${DB_PASSWORD}@db/teams?sslmode=disable
+      SOURCE_URL: postgres://teams_reader:${READER_PASSWORD:?required}@wakapi-db-1/wakapi?sslmode=disable&pool_max_conns=5
+      DATABASE_URL: postgres://teams:${DB_PASSWORD}@wakapi-teams-db-1/teams?sslmode=disable
     volumes:
       - ./teams:/teams:ro
     command: ["/teams"]
@@ -40,3 +42,8 @@ services:
       retries: 12
 volumes:
   pg:
+
+networks:
+  wakapi:
+    external: true
+    name: wakapi_default
