@@ -1,8 +1,8 @@
 .env*
 !.env.example
 node_modules/
-web/dist/*
-!web/dist/.keep
+frontend/dist/*
+!frontend/dist/.keep
 test-results/
 playwright-report/
 /teams

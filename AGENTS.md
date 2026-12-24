@@ -14,8 +14,8 @@ and [the architecture guide](docs/architecture.ru.md) before changing the design
   project filters consistent across interactive and scheduled reports.
 - `internal/git` contains provider adapters. Use mocked responses for provider tests.
 - `internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
-- `web/` contains the Vite, React and TypeScript sources and `web/package.json`. Edit sources directly.
-  The build generates `web/dist/` and the root `teams` binary. Keep both out of commits.
+- `frontend/` contains the Vite, React and TypeScript sources and `frontend/package.json`. Edit sources directly.
+  The build generates `frontend/dist/` and the root `teams` binary. Keep both out of commits.
 - `scripts/` holds local build, database checks and the synthetic preview.
   `deploy/` holds the release and live browser scripts.
 

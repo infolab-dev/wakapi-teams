@@ -20,9 +20,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/infolab-dev/wakapi-teams/frontend"
 	"github.com/infolab-dev/wakapi-teams/internal/analytics"
 	"github.com/infolab-dev/wakapi-teams/internal/config"
-	"github.com/infolab-dev/wakapi-teams/web"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -167,9 +167,9 @@ func (a *app) routes() http.Handler {
 	return m
 }
 func distFS() fs.FS {
-	dist, err := fs.Sub(web.Files, "dist")
+	dist, err := fs.Sub(frontend.Files, "dist")
 	if err != nil {
-		return web.Files
+		return frontend.Files
 	}
 	return dist
 }

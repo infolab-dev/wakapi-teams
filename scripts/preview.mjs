@@ -1,4 +1,4 @@
-import { chromium } from "../web/node_modules/playwright-core/index.mjs";
+import { chromium } from "../frontend/node_modules/playwright-core/index.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -69,10 +69,10 @@ try {
     if (url.pathname === "/api/git") return route.fulfill({ json: [] });
     const relative =
       url.pathname === "/" ? "index.html" : url.pathname.replace(/^\//, "");
-    const file = path.join("web", "dist", relative);
+    const file = path.join("frontend", "dist", relative);
     if (fs.existsSync(file) && fs.statSync(file).isFile())
       return route.fulfill({ path: file });
-    return route.fulfill({ path: path.join("web", "dist", "index.html") });
+    return route.fulfill({ path: path.join("frontend", "dist", "index.html") });
   });
   await page.goto("https://preview.invalid/");
   await page.getByText("Активность по дням").waitFor();

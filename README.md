@@ -4,7 +4,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/infolab-dev/wakapi-teams?color=6554df"></a>
   <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/infolab-dev/wakapi-teams?logo=go"></a>
-  <a href="web/package.json"><img alt="React" src="https://img.shields.io/badge/React-19-20232a?logo=react"></a>
+  <a href="frontend/package.json"><img alt="React" src="https://img.shields.io/badge/React-19-20232a?logo=react"></a>
   <a href="compose.yaml"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&amp;logoColor=white"></a>
   <a href="https://github.com/infolab-dev/wakapi-teams/commits/main"><img alt="Latest commit" src="https://img.shields.io/github/last-commit/infolab-dev/wakapi-teams"></a>
 </p>

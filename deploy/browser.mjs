@@ -1,4 +1,4 @@
-import { chromium } from "../web/node_modules/playwright-core/index.mjs";
+import { chromium } from "../frontend/node_modules/playwright-core/index.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
