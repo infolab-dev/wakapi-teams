@@ -25,6 +25,9 @@ services:
       db:
         condition: service_healthy
     environment:
+      OWNER: ${OWNER:?required}
+      WAKAPI_URL: ${WAKAPI_URL:?required}
+      PUBLIC_URL: ${PUBLIC_URL:?required}
       DATABASE_URL: postgres://teams:${DB_PASSWORD}@db/teams?sslmode=disable
     volumes:
       - ./teams:/teams:ro

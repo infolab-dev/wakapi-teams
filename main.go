@@ -35,6 +35,8 @@ func (a *app) routes() http.Handler {
 		}
 		send(w, 200, map[string]string{"version": version})
 	})
+	m.HandleFunc("GET /api/", a.api)
+	m.HandleFunc("POST /api/", a.api)
 	root, _ := fs.Sub(files, "web")
 	m.Handle("GET /", http.FileServerFS(root))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +62,9 @@ func main() {
 	}
 	defer db.Close()
 	a := app{db: db}
+	if a.migrate() != nil {
+		log.Fatal("migration failed")
+	}
 	s := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(s.ListenAndServe())
 }
