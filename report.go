@@ -7,8 +7,9 @@ import (
 )
 
 type activity struct {
-	User, Day, Project, Editor, Language, Category string
-	Seconds, Events                                int64
+	User, Day, Project, Editor, Language, Category, Model                         string
+	InputTokens, OutputTokens, CachedTokens, AIChanges, HumanChanges, TokenEvents int64
+	Seconds, Events                                                               int64
 }
 
 func window(now time.Time, days int) (time.Time, time.Time) {
@@ -20,7 +21,7 @@ func window(now time.Time, days int) (time.Time, time.Time) {
 const activitySQL = `
 WITH members AS (SELECT * FROM unnest($1::text[], $2::timestamp[]) m(username,since)),
 ordered AS (
- SELECT user_id, time, project,editor,language,category,
+ SELECT user_id, time, project,editor,language,category,ai_model,ai_input_tokens,ai_output_tokens,ai_cached_input_tokens,ai_line_changes,human_line_changes,
  lead(time) over(partition by user_id order by time,id) AS following
  FROM teams_stats.events JOIN members ON username=user_id
  WHERE time >= $3 AND time >= since AND time < $4
@@ -31,8 +32,13 @@ ordered AS (
  FROM ordered)
  SELECT user_id,local_day::text,coalesce(nullif(project,''),'Без проекта'),
  coalesce(nullif(editor,''),'Не указан'),coalesce(nullif(language,''),'Не указан'),
- coalesce(category,''),round(sum(duration))::bigint,count(*)
- FROM intervals GROUP BY 1,2,3,4,5,6 ORDER BY 2,1 LIMIT 50001`
+ coalesce(category,''),round(sum(duration))::bigint,count(*),
+ coalesce(ai_model,''),
+ coalesce(sum(ai_input_tokens),0)::bigint,coalesce(sum(ai_output_tokens),0)::bigint,
+ coalesce(sum(ai_cached_input_tokens),0)::bigint,
+ coalesce(sum(abs(ai_line_changes::numeric)),0)::bigint,coalesce(sum(abs(human_line_changes::numeric)),0)::bigint,
+ count(*) filter (where ai_input_tokens>0 or ai_output_tokens>0 or ai_cached_input_tokens>0)
+ FROM intervals GROUP BY 1,2,3,4,5,6,9 ORDER BY 2,1 LIMIT 50001`
 
 func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 	ctx := r.Context()
@@ -43,6 +49,10 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	start, end := window(time.Now(), days)
+	if r.URL.Query().Get("period") == "previous" {
+		end = start
+		start = start.AddDate(0, 0, -days)
+	}
 	// Only the owner sees other members. Pending invitations never grant access.
 	rows, e := a.db.Query(ctx, `SELECT m.username, m.joined, t.owner_name=m.username
  FROM members m JOIN teams t ON t.id=m.team WHERE t.id=$1 AND m.joined IS NOT NULL
@@ -85,7 +95,7 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, user string) {
 	list := []activity{}
 	for events.Next() {
 		var x activity
-		if events.Scan(&x.User, &x.Day, &x.Project, &x.Editor, &x.Language, &x.Category, &x.Seconds, &x.Events) != nil {
+		if events.Scan(&x.User, &x.Day, &x.Project, &x.Editor, &x.Language, &x.Category, &x.Seconds, &x.Events, &x.Model, &x.InputTokens, &x.OutputTokens, &x.CachedTokens, &x.AIChanges, &x.HumanChanges, &x.TokenEvents) != nil {
 			problem(w, 502)
 			return
 		}
