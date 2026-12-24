@@ -50,15 +50,19 @@ func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
 		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
 		defer cancel()
 		start, end := analytics.Window(time.Now(), days)
-		partial := false
-		stats, e := git.Collect(s, start, end, s.Fetch(ctx, &partial))
+		stats, e := a.cache.Summary(id, s, start, func() (git.Stats, error) {
+			partial := false
+			result, err := git.Collect(s, start, end, s.Fetch(ctx, &partial))
+			result.Truncated = result.Truncated || partial
+			return result, err
+		})
 		if e != nil {
 			code := git.Failure("upstream")
 			errors.As(e, &code)
 			send(w, 502, map[string]string{"error": string(code)})
 			return
 		}
-		stats.Truncated = stats.Truncated || partial
+
 		send(w, 200, stats)
 		return
 	}

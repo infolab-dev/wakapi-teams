@@ -31,3 +31,15 @@ GET /api/v1/report?team=ID&days=7 с заголовком Authorization: Bearer 
 - sh ops/build.sh — проверка Go, JS и сборка.
 - sh ops/check-db.sh — PostgreSQL в каталоге временных файлов через закрытый Unix socket. Добавьте в PATH каталог bin PostgreSQL. Синтетические пользователи проверяют границы команд, согласие и отзыв, фильтрацию проектов, 50 запросов к 10 000 событий и восстановление тестового дампа.
 - TEAMS_SMOKE=1 node ops/browser.mjs — тест установленного сервиса в отдельном Chrome с ключом владельца из ~/.wakatime.cfg. Создаёт временную команду и удаляет её после проверки. Требует данных ИИ в течение последних семи дней. Не запускайте на чужих установках.
+
+## Обновление backend
+
+После изменения SQL выполните sqlc generate и sqlc diff (v1.32.0). Файлы миграций Goose лежат в db/migrations. Compose запускает migrate один раз перед API и воркером. Для проверки на сервере из каталога установки выполните
+
+```sh
+sudo docker compose --env-file .env -f current/compose.yaml ps -a
+sudo docker compose --env-file .env -f current/compose.yaml logs --tail 25 migrate worker
+sudo docker exec wakapi-teams-db-1 psql -U teams -c 'select kind,state,created_at from river_job order by id desc limit 5'
+```
+
+Нормальное завершение migrate имеет код 0. Проверка /api/health проверяет доступность двух БД. Задания River проверяйте отдельно. При возврате к версии до T13 остановите worker и проверьте совместимость схемы до переключения.

@@ -4,8 +4,13 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"github.com/infolab-dev/wakapi-teams/internal/git"
 	"github.com/infolab-dev/wakapi-teams/internal/response"
 	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -22,6 +27,7 @@ import (
 var ErrDB = errors.New("database configuration")
 
 type app struct {
+	cache      *git.Cache
 	db, source *pgxpool.Pool
 	cfg        config.Config
 	version    string
@@ -98,7 +104,20 @@ func (a *app) routes() http.Handler {
 	m.SetTrustedProxies(nil)
 	m.RedirectTrailingSlash = false
 	m.HandleMethodNotAllowed = true
-	m.Use(headers)
+	m.Use(func(c *gin.Context) {
+		if c.FullPath() == "/api/health" || c.FullPath() == "" {
+			return
+		}
+		ctx, span := otel.Tracer("httpapi").Start(c.Request.Context(), c.Request.Method+" "+c.FullPath(), trace.WithSpanKind(trace.SpanKindServer))
+		defer span.End()
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+		status := c.Writer.Status()
+		span.SetAttributes(attribute.Int("http.response.status_code", status), attribute.String("http.route", c.FullPath()))
+		if status >= 500 {
+			span.SetStatus(codes.Error, "server error")
+		}
+	}, headers)
 	public := m.Group("/api", a.protect)
 	public.GET("/health", gin.WrapF(a.health))
 	public.GET("/wakapi-settings", func(c *gin.Context) { c.Redirect(302, a.cfg.Wakapi+"/settings") })
@@ -131,7 +150,12 @@ func (a *app) routes() http.Handler {
 }
 func Serve(ctx context.Context, c config.Config, db, src *pgxpool.Pool, version string) error {
 	gin.SetMode(gin.ReleaseMode)
-	a := app{db: db, source: src, cfg: c, version: version}
+	cache, err := git.NewCache()
+	if err != nil {
+		return errors.New("cache initialization failed")
+	}
+	defer cache.Close()
+	a := app{cache: cache, db: db, source: src, cfg: c, version: version}
 
 	server := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)

@@ -7,6 +7,7 @@ import (
 	"github.com/infolab-dev/wakapi-teams/internal/config"
 	"github.com/infolab-dev/wakapi-teams/internal/httpapi"
 	"github.com/infolab-dev/wakapi-teams/internal/jobs"
+	"github.com/infolab-dev/wakapi-teams/internal/telemetry"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"log/slog"
 	"net/http"
@@ -76,5 +77,12 @@ func run(ctx context.Context) error {
 		return httpapi.ErrDB
 	}
 	defer src.Close()
+	if os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != "" {
+		shutdown, err := telemetry.Setup(ctx, version)
+		if err != nil {
+			return err
+		}
+		defer shutdown()
+	}
 	return httpapi.Serve(ctx, cfg, db, src, version)
 }
