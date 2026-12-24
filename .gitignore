@@ -1,0 +1,8 @@
+.env*
+!.env.example
+node_modules/
+web/dist/*
+!web/dist/.keep
+teams
+*.log
+.DS_Store

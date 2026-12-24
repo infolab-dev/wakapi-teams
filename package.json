@@ -1,0 +1,1 @@
+{"name":"wakapi-teams","private":true,"scripts":{"build":"esbuild web/app.jsx --bundle --minify --outfile=web/dist/app.js"},"dependencies":{"esbuild":"0.25.12","react":"19.3.1","react-dom":"19.3.1"}}
