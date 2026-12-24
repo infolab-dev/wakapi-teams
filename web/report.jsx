@@ -1,3 +1,4 @@
+import { Git } from "./git";
 import Views from "./views";
 import AI from "./ai";
 import React, { useEffect, useState } from "react";
@@ -107,7 +108,7 @@ function Days({ rows, days, to }) {
     </section>
   );
 }
-export function Report({ team, api, own, items }) {
+export function Report({ owner, team, api, own, items }) {
   const [prev, compare] = useState(null);
   const [days, period] = useState(7),
     [person, choose] = useState(""),
@@ -193,6 +194,7 @@ export function Report({ team, api, own, items }) {
           </button>
         </nav>
       </div>
+      {owner && <Git key={days} {...{ api, team, days }} />}
       <Views
         {...{
           team,

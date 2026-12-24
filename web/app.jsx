@@ -196,6 +196,7 @@ function App() {
         ) : (
           <>
             <Report
+              owner={own}
               key={JSON.stringify(t)}
               team={t.id}
               items={t.views}

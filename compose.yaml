@@ -26,6 +26,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      PUBLIC_REPOSITORY: ${PUBLIC_REPOSITORY:-}
       OWNER: ${OWNER:?required}
       WAKAPI_URL: ${WAKAPI_URL:?required}
       PUBLIC_URL: ${PUBLIC_URL:?required}

@@ -114,6 +114,9 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			send(w, 200, true)
 			return
 		}
+	case "GET /api/git":
+		a.gitReport(w, r, user)
+		return
 	case "GET /api/report":
 		a.report(w, r, user)
 		return
