@@ -17,6 +17,11 @@ const DevelopersPage = lazy(() =>
     default: module.DevelopersPage,
   })),
 );
+const DeveloperPage = lazy(() =>
+  import("./pages/DeveloperPage").then((module) => ({
+    default: module.DeveloperPage,
+  })),
+);
 const AIPage = lazy(() =>
   import("./pages/AIPage").then((module) => ({ default: module.AIPage })),
 );
@@ -39,6 +44,7 @@ export function App() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="/developers" element={<DevelopersPage />} />
+                <Route path="/developers/:username" element={<DeveloperPage />} />
                 <Route path="/ai" element={<AIPage />} />
               </Route>
             </Route>

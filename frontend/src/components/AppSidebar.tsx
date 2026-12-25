@@ -130,7 +130,10 @@ export function AppSidebar() {
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       asChild
-                      isActive={location.pathname === "/developers"}
+                      isActive={
+                      location.pathname === "/developers" ||
+                      location.pathname.startsWith("/developers/")
+                    }
                       tooltip="Разработчики"
                     >
                       <Link to="/developers" onClick={closeMobile}>

@@ -165,6 +165,29 @@ func TestIsolation(t *testing.T) {
 		t.Fatal("admin overview", code, seen, hidden)
 	}
 	w := httptest.NewRecorder()
+	a.listDevelopers(w, httptest.NewRequest("GET", "/", nil), "member")
+	if w.Code != 403 {
+		t.Fatal("member listed developers", w.Code)
+	}
+	w = httptest.NewRecorder()
+	a.listDevelopers(w, httptest.NewRequest("GET", "/", nil), "one")
+	var developers []analytics.Developer
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &developers) != nil {
+		t.Fatal("admin developers", w.Code)
+	}
+	found := map[string]bool{}
+	for _, item := range developers {
+		found[item.Username] = true
+	}
+	if !found["member"] || !found["one"] || !found["two"] || !found["lead"] {
+		t.Fatal("developer list", found)
+	}
+	w = httptest.NewRecorder()
+	a.avatar(w, httptest.NewRequest("GET", "/?user=member", nil), "member")
+	if w.Code != 403 {
+		t.Fatal("member avatar", w.Code)
+	}
+	w = httptest.NewRecorder()
 	a.changeAdmin(w, httptest.NewRequest("POST", "/", strings.NewReader(`{"action":"grant","username":"lead"}`)), "one")
 	if w.Code != 200 {
 		t.Fatal("grant admin", w.Code)

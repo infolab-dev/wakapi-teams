@@ -61,6 +61,14 @@ export const adminsSchema = z.array(
   }),
 );
 
+export const developersSchema = z.array(
+  z.object({
+    username: z.string(),
+    seconds: z.number(),
+    aiShare: z.number().nullable(),
+  }),
+);
+
 export const activitySchema = z.object({
   User: z.string(),
   Day: z.string(),

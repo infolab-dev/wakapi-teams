@@ -33,6 +33,14 @@ func TestWindow(t *testing.T) {
 		t.Fatal(start, end)
 	}
 }
+func TestWeekWindow(t *testing.T) {
+	now := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
+	start, end := analytics.WeekWindow(now)
+	want := time.Date(2026, 12, 20, 17, 0, 0, 0, time.UTC)
+	if !start.Equal(want) || !end.Equal(now) {
+		t.Fatal(start, end)
+	}
+}
 func TestGoal(t *testing.T) {
 	d := savedReport{Team: 1, Days: 7, Name: "a"}
 	if !d.valid() {

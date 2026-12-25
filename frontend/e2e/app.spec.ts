@@ -32,14 +32,19 @@ test("shows every user on the administrator developers page", async ({
   await page.goto("/developers");
   await expect(page.getByRole("heading", { name: "Разработчики" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Разработчики" })).toBeVisible();
-  await expect(page.getByLabel("Участник")).toBeVisible();
-  await expect(page.getByLabel("Участник")).toContainText("Все пользователи");
+  await expect(page.getByRole("link", { name: "mira" })).toBeVisible();
+  await expect(page.getByText("на этой неделе").first()).toBeVisible();
+  await expect(page.getByText("ИИ 100%")).toBeVisible();
+  await page.getByRole("link", { name: "mira" }).click();
+  await expect(page.getByRole("heading", { name: "mira" })).toBeVisible();
   await expect(
-    page.locator("span.break-words").filter({ hasText: "mira" }),
+    page.getByRole("link", { name: "Все разработчики" }),
   ).toBeVisible();
   await expect(
-    page.locator("span.break-words").filter({ hasText: "Orbit" }),
+    page.locator("span.break-words").filter({ hasText: "Console" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Все разработчики" }).click();
+  await expect(page.getByRole("heading", { name: "Разработчики" })).toBeVisible();
 });
 
 test("shows installation AI analytics for an administrator", async ({

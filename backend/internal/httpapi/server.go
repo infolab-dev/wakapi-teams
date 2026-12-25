@@ -139,6 +139,8 @@ func (a *app) routes() http.Handler {
 	private := public.Group("", a.authenticate)
 	private.GET("/me", member(a.me))
 	private.GET("/report", member(a.report))
+	private.GET("/developers", member(a.listDevelopers))
+	private.GET("/avatar", member(a.avatar))
 	private.GET("/admins", member(a.listAdmins))
 	private.POST("/admins", member(a.changeAdmin))
 	private.POST("/logout", func(c *gin.Context) {

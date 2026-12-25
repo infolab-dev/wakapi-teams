@@ -3,6 +3,7 @@ import { api, ApiError } from "./client";
 import { keys } from "./keys";
 import {
   adminsSchema,
+  developersSchema,
   integrationSchema,
   meSchema,
   reportSchema,
@@ -41,6 +42,14 @@ export function useReport(
     queryKey: keys.report(team, days, period || "", ending || "", scope || ""),
     queryFn: () => api("report?" + params, undefined, reportSchema),
     enabled: team >= 0,
+  });
+}
+
+export function useDevelopers(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.developers,
+    queryFn: () => api("developers", undefined, developersSchema),
+    enabled,
   });
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meSchema, reportSchema } from "./schemas";
+import { developersSchema, meSchema, reportSchema } from "./schemas";
 
 const me = {
   user: "alex",
@@ -48,6 +48,12 @@ describe("API schemas", () => {
   it("accepts the session and report payloads", () => {
     expect(meSchema.parse(me).user).toBe("alex");
     expect(reportSchema.parse(report).rows).toHaveLength(1);
+    expect(
+      developersSchema.parse([
+        { username: "alex", seconds: 3600, aiShare: 20 },
+        { username: "mira", seconds: 0, aiShare: null },
+      ]),
+    ).toHaveLength(2);
   });
 
   it("rejects incomplete payloads", () => {

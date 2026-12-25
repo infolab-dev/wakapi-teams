@@ -68,6 +68,28 @@ export async function mockApi(page: Page, signedIn = true, admin = false) {
         },
       });
     }
+    if (url.pathname === "/api/developers") {
+      if (!admin) {
+        return route.fulfill({
+          status: 403,
+          json: { error: "Forbidden" },
+        });
+      }
+      return route.fulfill({
+        json: [
+          { username: "alex", seconds: 52500, aiShare: 0 },
+          { username: "mira", seconds: 38500, aiShare: 100 },
+          { username: "leo", seconds: 35000, aiShare: 0 },
+        ],
+      });
+    }
+    if (url.pathname === "/api/avatar") {
+      return route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#444"/></svg>',
+      });
+    }
     if (url.pathname === "/api/admins") {
       if (!admin) {
         return route.fulfill({

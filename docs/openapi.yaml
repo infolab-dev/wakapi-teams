@@ -70,6 +70,18 @@ paths:
       responses:
         '200': {description: User, admin and owner flags, and visible teams. An administrator sees every team.}
         '401': {description: Session expired or absent}
+  /api/developers:
+    get:
+      responses:
+        '200': {description: Wakapi developers with current-week activity and AI share. Administrator role required.}
+        '403': {description: Administrator role required}
+  /api/avatar:
+    get:
+      parameters:
+        - {in: query, name: user, required: true, schema: {type: string}, description: Wakapi username}
+      responses:
+        '200': {description: Developer avatar image proxied from Wakapi}
+        '403': {description: Administrator role required}
   /api/report:
     get:
       parameters:

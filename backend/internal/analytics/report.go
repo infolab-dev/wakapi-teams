@@ -56,6 +56,14 @@ func Window(now time.Time, days int) (time.Time, time.Time) {
 	return time.Date(t.Year(), t.Month(), t.Day()+1-days, 0, 0, 0, 0, loc).UTC(), now.UTC()
 }
 
+func WeekWindow(now time.Time) (time.Time, time.Time) {
+	loc := time.FixedZone("ICT", 7*3600)
+	t := now.In(loc)
+	offset := (int(t.Weekday()) + 6) % 7
+	start := time.Date(t.Year(), t.Month(), t.Day()-offset, 0, 0, 0, 0, loc)
+	return start.UTC(), now.UTC()
+}
+
 const activitySQL = `
 WITH members AS (SELECT * FROM unnest($1::text[], $2::timestamp[], $5::text[]) m(username,since,scope)),
 ordered AS (

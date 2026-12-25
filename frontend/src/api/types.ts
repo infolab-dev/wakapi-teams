@@ -57,6 +57,12 @@ export type AdminAccount = {
   owner: boolean;
 };
 
+export type Developer = {
+  username: string;
+  seconds: number;
+  aiShare: number | null;
+};
+
 export type Activity = {
   User: string;
   Day: string;

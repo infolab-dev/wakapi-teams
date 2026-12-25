@@ -27,16 +27,18 @@ export function Report({
   views,
   scope,
   title,
+  personLock,
 }: {
   team: number;
   own: boolean;
   views?: SavedReport[] | null;
   scope?: "all";
   title?: string;
+  personLock?: string;
 }) {
   const [params, setParams] = useSearchParams();
   const days = parseDays(params.get("days"));
-  const person = params.get("person") || "";
+  const person = personLock || params.get("person") || "";
   const project = params.get("project") || "";
   const current = useReport(team, days, undefined, undefined, scope);
   const previous = useReport(team, days, "previous", undefined, scope);
@@ -83,7 +85,7 @@ export function Report({
               </FilterOption>
             ))}
           </FilterSelect>
-          {own && (
+          {own && !personLock && (
             <FilterSelect
               label="Участник"
               value={person}
