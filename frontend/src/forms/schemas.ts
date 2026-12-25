@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const loginSchema = z.object({
+export const passwordLoginSchema = z.object({
+  username: z.string().trim().min(1, "Введите логин Wakapi").max(255),
+  password: z.string().min(1, "Введите пароль Wakapi").max(512),
+});
+
+export const keyLoginSchema = z.object({
   key: z.string().trim().min(8, "Ключ слишком короткий").max(512),
 });
 
@@ -21,7 +26,9 @@ export const savedReportSchema = z.object({
   hours: z.coerce.number().min(0).max(100000),
 });
 
-export type LoginValues = z.infer<typeof loginSchema>;
+export type PasswordLoginValues = z.infer<typeof passwordLoginSchema>;
+export type KeyLoginValues = z.infer<typeof keyLoginSchema>;
+export type LoginValues = PasswordLoginValues | KeyLoginValues;
 export type NameValues = z.infer<typeof nameSchema>;
 export type OrgValues = z.infer<typeof orgSchema>;
 export type PrivacyValues = z.infer<typeof privacySchema>;

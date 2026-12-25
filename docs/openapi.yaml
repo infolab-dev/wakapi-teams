@@ -52,11 +52,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [key]
               properties:
                 key: {type: string, writeOnly: true}
+                username: {type: string}
+                password: {type: string, writeOnly: true}
       responses:
         '200': {description: Session cookie issued for 12 hours}
+        '400': {description: Send either an API key or a username and password}
         '401': {description: Invalid credentials}
   /api/logout:
     post:

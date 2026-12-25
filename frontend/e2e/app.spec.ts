@@ -5,6 +5,9 @@ test("shows the login form for a guest", async ({ page }) => {
   await mockApi(page, false);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Вход в команду" })).toBeVisible();
+  await expect(page.getByLabel("Логин Wakapi")).toBeVisible();
+  await expect(page.getByLabel("Пароль Wakapi")).toBeVisible();
+  await page.getByRole("button", { name: "API-ключ" }).click();
   await expect(page.getByLabel("API-ключ Wakapi")).toBeVisible();
 });
 

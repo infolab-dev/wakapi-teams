@@ -6,10 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 	"github.com/infolab-dev/wakapi-teams/backend/internal/teams"
@@ -23,47 +21,23 @@ func problem(w http.ResponseWriter, code int) {
 	send(w, code, map[string]string{"error": http.StatusText(code)})
 }
 func (a *app) login(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Key string `json:"key"`
-	}
-	if decode(r, &body) != nil || len(body.Key) < 8 {
+	var body loginRequest
+	if decode(r, &body) != nil || !body.valid() {
 		problem(w, 400)
 		return
 	}
-	req, e := http.NewRequestWithContext(r.Context(), "GET", a.cfg.Wakapi+"/api/compat/wakatime/v1/users/current", nil)
-	if e != nil {
-		problem(w, 503)
-		return
-	}
-	req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(body.Key)))
-	client := http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, e := client.Do(req)
-	if e != nil {
-		problem(w, 502)
-		return
-	}
-	defer res.Body.Close()
-	if res.StatusCode >= 500 {
-		problem(w, 502)
-		return
-	}
-	var info struct {
-		Data struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&info) != nil || info.Data.ID == "" {
-		problem(w, 401)
+	user, code := a.identify(r, body)
+	if code != 0 {
+		problem(w, code)
 		return
 	}
 	secret := make([]byte, 32)
-	if _, e = rand.Read(secret); e != nil {
+	if _, e := rand.Read(secret); e != nil {
 		problem(w, 500)
 		return
 	}
 	token := base64.RawURLEncoding.EncodeToString(secret)
-	e = store.New(a.db).CreateSession(r.Context(), store.CreateSessionParams{Digest: digest(token), Username: info.Data.ID})
-	if e != nil {
+	if e := store.New(a.db).CreateSession(r.Context(), store.CreateSessionParams{Digest: digest(token), Username: user}); e != nil {
 		problem(w, 503)
 		return
 	}

@@ -7,6 +7,7 @@ import {
   reportSchema,
 } from "./schemas";
 import type { Me, Role } from "./types";
+import type { LoginValues } from "../forms/schemas";
 import type { ReportDays } from "../lib/days";
 
 export function fetchMe() {
@@ -52,7 +53,7 @@ export function isUnauthorized(error: unknown) {
 export function useLogin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (key: string) => api("login", { key }),
+    mutationFn: (credentials: LoginValues) => api("login", credentials),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.me }),
   });
 }

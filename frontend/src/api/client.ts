@@ -1,7 +1,7 @@
 import type { ZodType } from "zod";
 
 const messages: Record<number, string> = {
-  401: "Требуется действующий ключ Wakapi",
+  401: "Требуется вход",
   403: "Недостаточно прав",
   409: "Запись уже существует или недоступна",
   502: "Wakapi недоступен",

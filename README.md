@@ -68,7 +68,7 @@ docker compose up -d --wait
 curl -fsS http://127.0.0.1:13001/api/health
 ```
 
-Proxy your Teams HTTPS origin to that loopback port. Preserve the Host and Origin headers. Authentication uses a Secure cookie. Sign in with the owner's Wakapi API key, create a team and invite an existing user. Teams does not store that key.
+Proxy your Teams HTTPS origin to that loopback port. Preserve the Host and Origin headers. Authentication uses a Secure cookie. Sign in with the owner's Wakapi username and password or API key, create a team and invite an existing user. Teams does not store those credentials.
 
 <a id="api"></a>
 ## 🔌 API and exports

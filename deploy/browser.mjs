@@ -31,6 +31,7 @@ try {
   const name = "QA-" + randomUUID().slice(0, 10);
   const button = (n) => page.getByRole("button", { name: n, exact: true });
   await page.goto(origin);
+  await page.getByRole("button", { name: "API-ключ", exact: true }).click();
   await page.getByLabel("API-ключ Wakapi").fill(key);
   await button("Войти").click();
   await page.getByLabel("Название команды").fill(name);
