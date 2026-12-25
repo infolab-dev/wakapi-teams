@@ -4,7 +4,7 @@
 
 Для сборки нужны Go 1.27.5+, Node 22 и npm. Команда sh scripts/build.sh выполняет тесты и собирает teams для Linux amd64. Для запуска задайте DB_PASSWORD случайной hex-строкой в .env с правами 0600 и выполните docker compose up -d --wait. Статус на http://127.0.0.1:13001/api/health содержит SHA.
 
-Выпуск из чистой ветки main через sh deploy/release.sh использует SSH-хост из TEAMS_SSH_HOST и заранее созданный каталог из TEAMS_DEPLOY_PATH с .env. Для отката на сервере из этого каталога используйте sudo docker compose --env-file .env -f releases/<SHA>/compose.yaml up -d --wait и переключите ссылку current на проверенный выпуск. БД сохраняется в именованном томе. Проверяйте совместимость схемы.
+Пуш в main запускает GitHub Actions: сначала проверки, затем Production VPS Deploy из среды production. Секреты среды — SSH_PRIVATE_KEY, SSH_USER, SSH_HOST, SSH_PROXY_JUMP_HOST и DEPLOY_PATH. Серверный .env не заменяется. Ручной выпуск оператора остаётся sh deploy/release.sh через TEAMS_SSH_HOST и каталог TEAMS_DEPLOY_PATH. Для отката на сервере из этого каталога используйте sudo docker compose --env-file .env -f releases/<SHA>/compose.yaml up -d --wait и переключите ссылку current на проверенный выпуск. БД сохраняется в именованном томе. Проверяйте совместимость схемы.
 
 Укажите в .env OWNER (логин администратора Wakapi), WAKAPI_URL (HTTPS-адрес Wakapi без конечного слеша), PUBLIC_URL (точный HTTPS origin Teams). Вход возможен только с действующим ключом этого сервера. Приглашение вводится по точному логину и появится после входа в Teams. Учётную запись в Wakapi создают отдельно. Не переиспользуйте логины удалённых пользователей. Ключи не сохраняются, сессии действуют до выхода или 12 часов.
 

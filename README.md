@@ -127,6 +127,8 @@ Use 1–90 days and add `&period=previous` for the prior period. Reports use UTC
 
 See [Contributing](CONTRIBUTING.md), [architecture](docs/architecture.ru.md), [requirements](docs/requirements.ru.md) and the [roadmap](docs/plan.ru.md).
 
+A push to `main` runs the checks and deploys the production release. Pull requests run the checks only. The production GitHub environment holds the SSH settings; the server `.env` stays in place.
+
 ## 🙏 Acknowledgments
 
 Thanks to [Wakapi](https://github.com/muety/wakapi) and the [WakaTime plugin community](https://github.com/wakatime) for the tracking ecosystem.

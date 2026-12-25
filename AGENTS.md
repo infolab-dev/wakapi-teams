@@ -55,6 +55,8 @@ and npm. Install PostgreSQL command-line tools for database checks.
 
 Keep changes focused. Review the staged diff for unrelated files and sensitive data.
 Report the checks performed and any gaps. Follow the requested branch and release workflow.
-`deploy/release.sh` publishes code and changes a running deployment. `deploy/browser.mjs`
+A push to `main` runs CI and then Production VPS Deploy through the `production` GitHub
+environment. Keep the deploy key and server `.env` out of the repository.
+`deploy/release.sh` is the manual release by the operator. `deploy/browser.mjs`
 uses live credentials and creates temporary data. Run these scripts only for authorized
 release or live verification tasks.

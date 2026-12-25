@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 npm ci --prefix frontend --no-audit --no-fund
+if [ "${CI:-}" = true ]; then
+  npx --prefix frontend playwright install --with-deps chrome
+fi
 npm run build --prefix frontend
 npm test --prefix frontend
 npm run test:e2e --prefix frontend
