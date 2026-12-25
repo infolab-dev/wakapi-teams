@@ -47,7 +47,7 @@ and npm. Install PostgreSQL command-line tools for database checks.
 - Run `sh scripts/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates
   a temporary local cluster and tests isolation, migrations, background work and restore.
 - Run `go test -race ./...` for concurrency changes. For UI changes, check desktop
-  and mobile layouts with synthetic data. Use `node scripts/preview.mjs` to refresh the preview.
+  and mobile layouts with synthetic data. Use `node scripts/preview.mjs` to write a local screenshot under `test-results/`.
 - For documentation-only changes, check referenced paths and commands and run
   `git diff --cached --check` after staging.
 

@@ -1,26 +1,13 @@
-<p align="center">
-  <img src=".github/assets/wordmark.svg" width="390" alt="Wakapi Teams">
-</p>
-<p align="center">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/infolab-dev/wakapi-teams?color=6554df"></a>
-  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/infolab-dev/wakapi-teams?logo=go"></a>
-  <a href="frontend/package.json"><img alt="React" src="https://img.shields.io/badge/React-19-20232a?logo=react"></a>
-  <a href="compose.yaml"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169e1?logo=postgresql&amp;logoColor=white"></a>
-  <a href="https://github.com/infolab-dev/wakapi-teams/commits/main"><img alt="Latest commit" src="https://img.shields.io/github/last-commit/infolab-dev/wakapi-teams"></a>
-</p>
-<h3 align="center">Self-hosted team dashboards for Wakapi</h3>
-<p align="center">
-  <a href="https://teams.example.org">Sign in</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#setup">Setup</a> ·
-  <a href="#api">API</a> ·
-  <a href="docs/operations.ru.md">Документация</a> ·
-  <a href="https://github.com/infolab-dev/wakapi-teams/issues">Issues</a>
-</p>
-<p align="center">
-  <img src=".github/assets/dashboard.png" width="900" alt="A sample team dashboard showing active hours, AI usage and activity by day">
-  <br><sub>Example data · The dashboard interface is in Russian.</sub>
-</p>
+# Wakapi Teams
+
+Self-hosted team dashboards for Wakapi.
+
+[Sign in](https://teams.example.org) ·
+[Features](#features) ·
+[Setup](#setup) ·
+[API](#api) ·
+[Документация](docs/operations.ru.md) ·
+[Issues](https://github.com/infolab-dev/wakapi-teams/issues)
 
 Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wakapi). Keep your existing editor plugins and heartbeat endpoint. Teams reads a limited database view and stores membership, consent and report settings in its own PostgreSQL database.
 

@@ -80,8 +80,9 @@ try {
     .locator("section")
     .filter({ hasText: "Активность по дням" })
     .boundingBox();
+  fs.mkdirSync("test-results", { recursive: true });
   await page.screenshot({
-    path: ".github/assets/dashboard.png",
+    path: "test-results/dashboard.png",
     clip: { x: 0, y: 0, width: 1180, height: box.y + box.height + 18 },
   });
 } finally {
