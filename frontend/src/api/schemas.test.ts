@@ -13,7 +13,6 @@ const me = {
       organization: "Основная",
       role: "lead",
       projects: "*",
-      delegated_at: null,
       members: [{ user: "alex", active: true, role: "member" }],
     },
   ],

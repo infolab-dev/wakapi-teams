@@ -22,7 +22,7 @@ type Querier interface {
 	IssueToken(ctx context.Context, arg IssueTokenParams) (int64, error)
 	LogAction(ctx context.Context, arg LogActionParams) error
 	MemberRole(ctx context.Context, arg MemberRoleParams) (string, error)
-	ProfileTeams(ctx context.Context, username string) (string, error)
+	ProfileTeams(ctx context.Context, arg ProfileTeamsParams) (string, error)
 	RemoveExpiredSessions(ctx context.Context) error
 	RemoveExpiredTokens(ctx context.Context) error
 	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
@@ -32,8 +32,6 @@ type Querier interface {
 	SaveSavedReport(ctx context.Context, arg SaveSavedReportParams) (int64, error)
 	SessionUser(ctx context.Context, digest []byte) (string, error)
 	SetCadence(ctx context.Context, arg SetCadenceParams) (int64, error)
-	ShareAccess(ctx context.Context, arg ShareAccessParams) (int64, error)
-	UnshareAccess(ctx context.Context, arg UnshareAccessParams) (int64, error)
 	UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) (int64, error)
 	UpdateProjects(ctx context.Context, arg UpdateProjectsParams) (int64, error)
 	VisibleMembers(ctx context.Context, arg VisibleMembersParams) ([]VisibleMembersRow, error)

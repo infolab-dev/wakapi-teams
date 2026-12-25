@@ -31,7 +31,7 @@ export function TeamPage() {
   const team = me.data.teams.find((item) => item.id === Number(teamId));
   if (!team) return <Navigate to="/" replace />;
   const current = team;
-  const own = current.owner === me.data.user;
+  const lead = me.data.admin || current.role === "lead";
   const user = me.data.user;
 
   async function act(action: string, value = "", id = current.id) {
@@ -41,7 +41,7 @@ export function TeamPage() {
         action,
         value,
         team: id,
-        role: own ? inviteRole : "member",
+        role: lead ? inviteRole : "member",
       });
       const updated = await refreshMe(client);
       if (action === "create") {
@@ -65,14 +65,12 @@ export function TeamPage() {
         <h1 className="text-[30px] tracking-[-0.04em] max-[600px]:text-[25px]">
           Команды
         </h1>
-        {me.data.admin && (
-          <NameForm
-            label="Название команды"
-            button="Создать"
-            disabled={mutation.isPending}
-            onSubmit={(value) => act("create", value, 0)}
-          />
-        )}
+        <NameForm
+          label="Название команды"
+          button="Создать"
+          disabled={mutation.isPending}
+          onSubmit={(value) => act("create", value, 0)}
+        />
       </div>
       {error && <Alert>{error}</Alert>}
       <TeamNav teams={me.data.teams} current={team.id} />
@@ -80,11 +78,11 @@ export function TeamPage() {
         <section className="my-5 rounded-[17px] border border-line bg-white p-6">
           <h2 className="text-[20px]">Приглашение от {team.owner}</h2>
           <p className="text-muted">
-            Видны логин, время, проекты, редакторы, языки и показатели ИИ с
-            момента вступления. Выход закрывает доступ к новым запросам.
-            Скачанные CSV остаются у получателя.
+            Руководители увидят логин, время, проекты, редакторы, языки и
+            показатели ИИ с момента вступления. Выход закрывает доступ к новым
+            запросам. Скачанные CSV остаются у получателя.
           </p>
-          <Access key={team.id} team={team} own={own} onAction={act} />
+          <Access key={team.id} team={team} onAction={act} />
           <Button tone="light" onClick={() => act("remove", user)}>
             Отклонить
           </Button>
@@ -92,17 +90,11 @@ export function TeamPage() {
       ) : (
         <>
           <Suspense fallback={<p>Загрузка…</p>}>
-            <Report
-              team={team.id}
-              own={own || team.role !== "member"}
-              views={team.views}
-            />
+            <Report team={team.id} own={lead} views={team.views} />
           </Suspense>
           <section>
-            {team.role !== "viewer" && (
-              <Access team={team} own={own} onAction={act} />
-            )}
-            {own && (
+            <Access team={team} onAction={act} />
+            {lead && (
               <>
                 <History team={team} onAction={act} />
                 <Schedule team={team} />
@@ -111,24 +103,32 @@ export function TeamPage() {
             <Members
               team={team}
               user={user}
-              own={own}
+              own={lead}
               busy={mutation.isPending}
               onInvite={(value) => act("invite", value)}
               onRemove={(value) => act("remove", value)}
             />
           </section>
           <Button
-            tone="danger"
+            tone="light"
             onClick={() =>
-              confirm(
-                own
-                  ? "Удалить команду и приглашения? Данные Wakapi сохранятся."
-                  : "Выйти из команды?",
-              ) && act(own ? "delete" : "remove", user)
+              confirm("Выйти из команды?") && act("remove", user)
             }
           >
-            {own ? "Удалить команду" : "Выйти из команды"}
+            Выйти из команды
           </Button>
+          {lead && (
+            <Button
+              tone="danger"
+              onClick={() =>
+                confirm(
+                  "Удалить команду и приглашения? Данные Wakapi сохранятся.",
+                ) && act("delete")
+              }
+            >
+              Удалить команду
+            </Button>
+          )}
         </>
       )}
     </>

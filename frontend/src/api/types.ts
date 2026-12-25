@@ -1,4 +1,4 @@
-export type Role = "member" | "lead" | "viewer";
+export type Role = "member" | "lead";
 
 export type Member = {
   user: string;
@@ -37,7 +37,6 @@ export type Team = {
   organization: string;
   role: Role;
   projects: string;
-  delegated_at: string | null;
   views?: SavedReport[] | null;
   cadence?: number | null;
   expires?: string | null;

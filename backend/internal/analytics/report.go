@@ -35,6 +35,7 @@ type Query struct {
 	Period string
 	Ending string
 	Now    time.Time
+	Admin  bool
 }
 
 type Result struct {
@@ -77,7 +78,7 @@ ordered AS (
  FROM intervals GROUP BY 1,2,3,4,5,6,9 ORDER BY 2,1 LIMIT 50001`
 
 func (a Service) Build(ctx context.Context, user string, q Query) (Result, error) {
-	if q.Team <= 0 || q.Team > 2147483647 || q.Days < 1 || q.Days > 90 {
+	if q.Team < 0 || q.Team > 2147483647 || q.Days < 1 || q.Days > 90 {
 		return Result{}, Fault{400}
 	}
 	now := q.Now
@@ -90,8 +91,11 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 		start = start.AddDate(0, 0, -q.Days)
 	}
 	if q.Ending != "" {
+		if q.Team == 0 {
+			return Result{}, Fault{400}
+		}
 		allowed, err := store.New(a.DB).EditionAllowed(ctx, store.EditionAllowedParams{
-			Team: int32(q.Team), OwnerName: user, Column3: q.Ending, Days: int32(q.Days),
+			ID: int32(q.Team), Ending: q.Ending, Days: int32(q.Days), Admin: q.Admin, Username: user,
 		})
 		if err != nil || !allowed {
 			return Result{}, Fault{403}
@@ -103,31 +107,39 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 		end = d.Add(-7 * time.Hour)
 		start = end.AddDate(0, 0, -q.Days)
 	}
-	viewer, e := store.New(a.DB).MemberRole(ctx, store.MemberRoleParams{Team: int32(q.Team), Username: user})
-	if e != nil {
-		return Result{}, Fault{403}
-	}
-	members, e := store.New(a.DB).VisibleMembers(ctx, store.VisibleMembersParams{ID: int32(q.Team), OwnerName: user})
-	if e != nil {
-		return Result{}, Fault{503}
-	}
 	names := []string{}
 	scopes := []string{}
 	since := []time.Time{}
-	for _, member := range members {
-		if !member.Since.Valid {
+	if q.Team == 0 {
+		names = append(names, user)
+		scopes = append(scopes, "*")
+		since = append(since, start)
+	} else {
+		if _, e := store.New(a.DB).MemberRole(ctx, store.MemberRoleParams{Team: int32(q.Team), Username: user}); e != nil && !q.Admin {
+			return Result{}, Fault{403}
+		}
+		members, e := store.New(a.DB).VisibleMembers(ctx, store.VisibleMembersParams{ID: int32(q.Team), Username: user, Admin: q.Admin})
+		if e != nil {
 			return Result{}, Fault{503}
 		}
-		joined := member.Since.Time
-		if member.Owner || joined.Before(start) {
-			joined = start
+		for _, member := range members {
+			if !member.Since.Valid {
+				return Result{}, Fault{503}
+			}
+			joined := member.Since.Time
+			if joined.Before(start) {
+				joined = start
+			}
+			names = append(names, member.Username)
+			scopes = append(scopes, member.Projects)
+			since = append(since, joined.UTC())
 		}
-		names = append(names, member.Username)
-		scopes = append(scopes, member.Projects)
-		since = append(since, joined.UTC())
-	}
-	if len(names) == 0 && viewer != "viewer" {
-		return Result{}, Fault{403}
+		if len(names) == 0 && !q.Admin {
+			role, e := store.New(a.DB).MemberRole(ctx, store.MemberRoleParams{Team: int32(q.Team), Username: user})
+			if e != nil || role != "lead" {
+				return Result{}, Fault{403}
+			}
+		}
 	}
 	events, e := a.Source.Query(ctx, activitySQL, names, since, start, end, scopes)
 	if e != nil {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const roleSchema = z.enum(["member", "lead", "viewer"]);
+const roleSchema = z.enum(["member", "lead"]);
 
 export const memberSchema = z.object({
   user: z.string(),
@@ -39,7 +39,6 @@ export const teamSchema = z.object({
   organization: z.string(),
   role: roleSchema,
   projects: z.string(),
-  delegated_at: z.string().nullable(),
   views: z.array(savedReportSchema).nullable().optional(),
   cadence: z.number().nullable().optional(),
   expires: z.string().nullable().optional(),

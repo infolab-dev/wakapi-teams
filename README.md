@@ -14,7 +14,7 @@ Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wa
 <a id="features"></a>
 ## 🚀 Features
 
-- **Consent and roles.** Invite by Wakapi username. Members choose which projects to share and whether leads and observers can see their activity.
+- **Roles.** Any user can create a team and become its lead. Leads see every member's shared projects. Members see only their own activity.
 - **Team activity.** Compare periods, filter by person or project and explore languages, editors and daily activity.
 - **AI analytics.** Review model usage, token coverage and line changes.
 - **Reports.** Save personal filters and goals, download CSV or read scheduled summaries inside Teams.
@@ -68,7 +68,7 @@ docker compose up -d --wait
 curl -fsS http://127.0.0.1:13001/api/health
 ```
 
-Proxy your Teams HTTPS origin to that loopback port. Preserve the Host and Origin headers. Authentication uses a Secure cookie. Sign in with the owner's Wakapi username and password or API key, create a team and invite an existing user. Teams does not store those credentials.
+Proxy your Teams HTTPS origin to that loopback port. Preserve the Host and Origin headers. Authentication uses a Secure cookie. Sign in with a Wakapi username and password or API key, create a team and invite an existing user. Teams does not store those credentials.
 
 <a id="api"></a>
 ## 🔌 API and exports

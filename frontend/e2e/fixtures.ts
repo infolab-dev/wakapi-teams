@@ -45,7 +45,6 @@ export async function mockApi(page: Page, signedIn = true) {
               role: "lead",
               projects: "*",
               organization: "Основная",
-              delegated_at: null,
               members: users.map((user) => ({
                 user,
                 active: true,

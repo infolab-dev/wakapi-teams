@@ -12,12 +12,9 @@ import {
 export const roles = {
   member: "Участник",
   lead: "Руководитель",
-  viewer: "Наблюдатель",
 };
 
 const actions: Record<string, string> = {
-  share: "Открыт доступ руководителям",
-  unshare: "Доступ руководителям закрыт",
   privacy: "Обновлён список проектов",
   invite: "Приглашение",
   remove: "Удаление или выход",
@@ -27,14 +24,11 @@ const actions: Record<string, string> = {
 
 export function Access({
   team,
-  own,
   onAction,
 }: {
   team: Team;
-  own: boolean;
   onAction: (action: string, value?: string) => Promise<void>;
 }) {
-  const view = team.role === "viewer";
   const form = useForm<PrivacyValues>({
     resolver: zodResolver(privacySchema),
     defaultValues: { scope: team.joined ? team.projects : "" },
@@ -45,41 +39,24 @@ export function Access({
         {team.joined ? "Настройки доступа" : "Условия участия"}
       </summary>
       <p className="text-muted">
-        Ваша роль · {own ? "Владелец" : roles[team.role]}.{" "}
-        {view
-          ? "Вы увидите отчёты только тех участников, которые дали доступ. Ваша активность не передаётся."
-          : "Владелец видит статистику выбранных проектов. Наблюдателям и руководителям она доступна только после отдельного разрешения."}
+        Ваша роль · {roles[team.role]}. Руководители видят статистику выбранных
+        проектов с момента вступления. Участник видит только свои данные.
       </p>
-      {!view && (
-        <>
-          <label className="mt-3 block">
-            Проекты через запятую, без пробелов между названиями. Звёздочка
-            открывает все проекты, включая будущие.
-            <Input
-              className="mt-3 block w-full"
-              placeholder="project-one,project-two"
-              maxLength={120}
-              {...form.register("scope")}
-            />
-          </label>
-          {team.joined && (
-            <Button
-              tone="light"
-              className="my-1.5 mr-2"
-              onClick={() => onAction(team.delegated_at ? "unshare" : "share")}
-            >
-              {team.delegated_at
-                ? "Отозвать доступ у руководителей и наблюдателей"
-                : "Разрешить руководителям и наблюдателям доступ с этого момента"}
-            </Button>
-          )}
-        </>
-      )}
+      <label className="mt-3 block">
+        Проекты через запятую, без пробелов между названиями. Звёздочка
+        открывает все проекты, включая будущие.
+        <Input
+          className="mt-3 block w-full"
+          placeholder="project-one,project-two"
+          maxLength={120}
+          {...form.register("scope")}
+        />
+      </label>
       <Button
         className="my-1.5 mr-2"
-        disabled={!view && !form.watch("scope").trim()}
+        disabled={!form.watch("scope").trim()}
         onClick={form.handleSubmit(({ scope }) =>
-          onAction(team.joined ? "privacy" : "accept", view ? "*" : scope),
+          onAction(team.joined ? "privacy" : "accept", scope),
         )}
       >
         {team.joined ? "Сохранить выбор" : "Принять условия и вступить"}

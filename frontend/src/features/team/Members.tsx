@@ -41,7 +41,7 @@ export function Members({
             ))}
           </Select>
         )}
-        {(own || team.role === "lead") && (
+        {own && (
           <NameForm
             label="Логин Wakapi"
             button="Пригласить"
@@ -57,11 +57,7 @@ export function Members({
         >
           <b className="mr-auto">{member.user}</b>
           <span className="text-muted">
-            {member.user === team.owner
-              ? "Владелец"
-              : member.active
-                ? roles[member.role]
-                : "Ожидает ответа"}
+            {member.active ? roles[member.role] : "Ожидает ответа"}
           </span>
           {own && member.user !== user && (
             <Button

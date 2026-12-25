@@ -37,7 +37,7 @@ export function useReport(
   return useQuery({
     queryKey: keys.report(team, days, period || "", ending || ""),
     queryFn: () => api("report?" + params, undefined, reportSchema),
-    enabled: team > 0,
+    enabled: team >= 0,
   });
 }
 

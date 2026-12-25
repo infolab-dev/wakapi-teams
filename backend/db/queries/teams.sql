@@ -7,7 +7,12 @@ DELETE FROM sessions WHERE digest=$1;
 -- name: MemberRole :one
 SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL;
 -- name: IntegrationOwner :one
-SELECT t.owner_name FROM teams t JOIN integrations i ON i.team=t.id WHERE t.id=$1 AND i.digest=$2 AND i.expires>now();
+SELECT m.username FROM integrations i
+JOIN teams t ON t.id=i.team
+JOIN members m ON m.team=t.id AND m.joined IS NOT NULL AND m.role='lead'
+WHERE i.team=$1 AND i.digest=$2 AND i.expires>now()
+ORDER BY (m.username=t.owner_name) DESC, m.username
+LIMIT 1;
 -- name: LogAction :exec
 INSERT INTO audit(team,actor,action,target) VALUES ($1,$2,$3,$4);
 -- name: CreateEditions :exec
@@ -24,46 +29,85 @@ UPDATE integrations SET digest=null,expires=null WHERE expires<=now();
 DELETE FROM audit WHERE created<now()-interval '180 days';
 -- name: ProfileTeams :one
 SELECT coalesce(json_agg(x ORDER BY id),'[]')::text FROM
- (SELECT t.id,t.name,t.owner_name AS owner,m.joined,t.organization,m.role,m.projects,m.delegated_at,
- (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=$1) AS views,
- CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
- CASE WHEN t.owner_name=$1 THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
- CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
- CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
- CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
- FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
- FROM teams t JOIN members m ON t.id=m.team WHERE m.username=$1) x;
+ (SELECT t.id,t.name,t.owner_name AS owner,
+  coalesce(m.joined, CASE WHEN sqlc.arg(admin)::boolean THEN now() END) AS joined,
+  t.organization,
+  CASE WHEN sqlc.arg(admin)::boolean THEN 'lead' ELSE m.role END AS role,
+  coalesce(m.projects, '*') AS projects,
+ (SELECT json_agg(d ORDER BY name) FROM dashboards d WHERE d.team=t.id AND d.username=sqlc.arg(username)) AS views,
+ CASE WHEN sqlc.arg(admin)::boolean OR m.role='lead' THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
+ CASE WHEN sqlc.arg(admin)::boolean OR m.role='lead' THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
+ CASE WHEN sqlc.arg(admin)::boolean OR m.role='lead' THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
+ CASE WHEN sqlc.arg(admin)::boolean OR m.role='lead' THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
+ CASE WHEN m.joined IS NOT NULL OR sqlc.arg(admin)::boolean THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
+ FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR sqlc.arg(admin)::boolean OR m.role='lead')) END AS members
+ FROM teams t
+ LEFT JOIN members m ON t.id=m.team AND m.username=sqlc.arg(username)
+ WHERE m.username IS NOT NULL OR sqlc.arg(admin)::boolean) x;
 -- name: CreateTeam :execrows
 WITH t AS (INSERT INTO teams(name,owner_name) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id)
- INSERT INTO members(team,username,joined) SELECT id,$2,now() FROM t;
+ INSERT INTO members(team,username,role,joined) SELECT id,$2,'lead',now() FROM t;
 -- name: UpdateOrganization :execrows
-UPDATE teams SET organization=$3 WHERE id=$1 AND owner_name=$2;
--- name: ShareAccess :execrows
-UPDATE members SET delegated_at=now() WHERE team=$1 AND username=$2 AND joined IS NOT NULL AND role<>'viewer';
--- name: UnshareAccess :execrows
-UPDATE members SET delegated_at=NULL WHERE team=$1 AND username=$2 AND joined IS NOT NULL AND role<>'viewer';
+UPDATE teams SET organization=sqlc.arg(organization) WHERE id=sqlc.arg(id) AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members WHERE members.team=teams.id AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+ )
+);
 -- name: UpdateProjects :execrows
 UPDATE members SET projects=$3 WHERE team=$1 AND username=$2 AND joined IS NOT NULL;
 -- name: InviteMember :execrows
-INSERT INTO members(team,username,role) SELECT id,$3,$4 FROM teams t WHERE id=$1 AND (owner_name=$2 OR ($4='member' AND EXISTS(SELECT 1 FROM members WHERE team=t.id AND username=$2 AND joined IS NOT NULL AND role='lead'))) ON CONFLICT DO NOTHING;
+INSERT INTO members(team,username,role)
+SELECT sqlc.arg(id), sqlc.arg(invitee), sqlc.arg(role)
+WHERE sqlc.arg(role) IN ('member','lead') AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members actor WHERE actor.team=sqlc.arg(id) AND actor.username=sqlc.arg(username) AND actor.joined IS NOT NULL AND actor.role='lead'
+ )
+) ON CONFLICT DO NOTHING;
 -- name: AcceptInvite :execrows
 UPDATE members SET joined=now(),projects=$3 WHERE team=$1 AND username=$2 AND joined IS NULL;
 -- name: RemoveMember :execrows
-DELETE FROM members m USING teams t WHERE m.team=t.id AND t.id=$1 AND m.username=$3 AND m.username<>t.owner_name AND ($2=t.owner_name OR m.username=$2);
+DELETE FROM members m
+WHERE m.team=sqlc.arg(id) AND m.username=sqlc.arg(target)
+AND (
+ m.joined IS NULL OR m.role<>'lead' OR (
+  SELECT count(*) FROM members x WHERE x.team=m.team AND x.role='lead' AND x.joined IS NOT NULL
+ ) > 1
+)
+AND (
+ m.username=sqlc.arg(username)
+ OR sqlc.arg(admin)::boolean
+ OR EXISTS (
+  SELECT 1 FROM members v WHERE v.team=m.team AND v.username=sqlc.arg(username) AND v.joined IS NOT NULL AND v.role='lead'
+ )
+);
 -- name: DeleteTeam :execrows
-DELETE FROM teams WHERE id=$1 AND owner_name=$2;
+DELETE FROM teams WHERE id=sqlc.arg(id) AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members WHERE members.team=teams.id AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+ )
+);
 -- name: EditionAllowed :one
-SELECT EXISTS(SELECT 1 FROM editions e JOIN teams t ON t.id=e.team WHERE e.team=$1 AND t.owner_name=$2 AND ending::text=$3::text AND days=$4);
+SELECT EXISTS(
+ SELECT 1 FROM editions e
+ WHERE e.team=sqlc.arg(id) AND e.ending::text=sqlc.arg(ending)::text AND e.days=sqlc.arg(days)
+ AND (
+  sqlc.arg(admin)::boolean OR EXISTS (
+   SELECT 1 FROM members WHERE members.team=e.team AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+  )
+ )
+);
 -- name: VisibleMembers :many
-SELECT m.username,
- (CASE WHEN t.owner_name=$2 OR m.username=$2 THEN m.joined ELSE greatest(m.joined,m.delegated_at) END)::timestamptz AS since,
- (t.owner_name=m.username AND m.username=$2)::boolean AS owner,
- m.projects
- FROM members m JOIN teams t ON t.id=m.team
- JOIN members v ON v.team=m.team AND v.username=$2 AND v.joined IS NOT NULL
- WHERE t.id=$1 AND m.joined IS NOT NULL AND m.role<>'viewer'
- AND (t.owner_name=$2 OR m.username=$2 OR (v.role IN ('viewer','lead') AND m.delegated_at IS NOT NULL))
- ORDER BY m.username;
+SELECT m.username, m.joined::timestamptz AS since, m.projects
+FROM members m
+WHERE m.team=sqlc.arg(id) AND m.joined IS NOT NULL
+AND (
+ m.username=sqlc.arg(username)
+ OR sqlc.arg(admin)::boolean
+ OR EXISTS (
+  SELECT 1 FROM members v WHERE v.team=m.team AND v.username=sqlc.arg(username) AND v.joined IS NOT NULL AND v.role='lead'
+ )
+)
+ORDER BY m.username;
 -- name: DeleteSavedReport :execrows
 DELETE FROM dashboards WHERE team=$1 AND username=$2 AND name=$3;
 -- name: SaveSavedReport :execrows
@@ -72,9 +116,24 @@ INSERT INTO dashboards (team,username,name,days,person,project,hours)
  WHERE members.team=$1 AND members.username=$2 AND members.joined IS NOT NULL
  ON CONFLICT(team,username,name) DO UPDATE SET days=$4,person=$5,project=$6,hours=$7;
 -- name: IssueToken :execrows
-INSERT INTO integrations(team,digest,expires) SELECT id,$3,now()+interval '30 days' FROM teams WHERE id=$1 AND owner_name=$2
- ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires;
+INSERT INTO integrations(team,digest,expires)
+SELECT id, sqlc.arg(digest), now()+interval '30 days' FROM teams WHERE id=sqlc.arg(id) AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members WHERE members.team=teams.id AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+ )
+)
+ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires;
 -- name: RevokeToken :execrows
-UPDATE integrations SET digest=null,expires=null FROM teams WHERE id=$1 AND team=id AND owner_name=$2;
+UPDATE integrations SET digest=null,expires=null WHERE integrations.team=sqlc.arg(id) AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members WHERE members.team=integrations.team AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+ )
+);
 -- name: SetCadence :execrows
-INSERT INTO integrations(team,cadence) SELECT id,$3 FROM teams WHERE id=$1 AND owner_name=$2 ON CONFLICT(team) DO UPDATE SET cadence=excluded.cadence;
+INSERT INTO integrations(team,cadence)
+SELECT id, sqlc.arg(cadence) FROM teams WHERE id=sqlc.arg(id) AND (
+ sqlc.arg(admin)::boolean OR EXISTS (
+  SELECT 1 FROM members WHERE members.team=teams.id AND members.username=sqlc.arg(username) AND members.joined IS NOT NULL AND members.role='lead'
+ )
+)
+ON CONFLICT(team) DO UPDATE SET cadence=excluded.cadence;

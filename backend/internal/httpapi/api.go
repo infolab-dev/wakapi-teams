@@ -58,7 +58,7 @@ func (a *app) session(r *http.Request) (string, []byte, error) {
 	return user, d, e
 }
 func (a *app) me(w http.ResponseWriter, r *http.Request, user string) {
-	teamsJSON, e := store.New(a.db).ProfileTeams(r.Context(), user)
+	teamsJSON, e := store.New(a.db).ProfileTeams(r.Context(), store.ProfileTeamsParams{Username: user, Admin: user == a.cfg.Owner})
 	if e == nil {
 		send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teamsJSON), "admin": user == a.cfg.Owner})
 		return

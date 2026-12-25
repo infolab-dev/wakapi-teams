@@ -21,6 +21,7 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 		return
 	}
 	q := store.New(a.db)
+	admin := u == a.cfg.Owner
 	var n int64
 	var e error
 	token := ""
@@ -32,15 +33,15 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 			return
 		}
 		token = base64.RawURLEncoding.EncodeToString(secret)
-		n, e = q.IssueToken(r.Context(), store.IssueTokenParams{ID: int32(d.Team), OwnerName: u, Digest: digest(token)})
+		n, e = q.IssueToken(r.Context(), store.IssueTokenParams{ID: int32(d.Team), Username: u, Admin: admin, Digest: digest(token)})
 	case "revoke":
-		n, e = q.RevokeToken(r.Context(), store.RevokeTokenParams{ID: int32(d.Team), OwnerName: u})
+		n, e = q.RevokeToken(r.Context(), store.RevokeTokenParams{ID: int32(d.Team), Username: u, Admin: admin})
 	case "schedule":
 		if d.Days != 0 && d.Days != 1 && d.Days != 7 {
 			problem(w, 400)
 			return
 		}
-		n, e = q.SetCadence(r.Context(), store.SetCadenceParams{ID: int32(d.Team), OwnerName: u, Cadence: int32(d.Days)})
+		n, e = q.SetCadence(r.Context(), store.SetCadenceParams{ID: int32(d.Team), Username: u, Admin: admin, Cadence: int32(d.Days)})
 	default:
 		problem(w, 400)
 		return
@@ -66,7 +67,7 @@ func (a *app) scheduledReport(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401)
 		return
 	}
-	owner, e := store.New(a.db).IntegrationOwner(r.Context(), store.IntegrationOwnerParams{ID: int32(id), Digest: digest(token)})
+	owner, e := store.New(a.db).IntegrationOwner(r.Context(), store.IntegrationOwnerParams{Team: int32(id), Digest: digest(token)})
 	if e != nil {
 		problem(w, 401)
 		return

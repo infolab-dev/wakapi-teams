@@ -99,7 +99,7 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, u string) {
 	team, _ := strconv.Atoi(r.URL.Query().Get("team"))
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
 	result, err := analytics.Service{DB: a.db, Source: a.source}.Build(r.Context(), u, analytics.Query{
-		Team: team, Days: days, Period: r.URL.Query().Get("period"), Ending: r.URL.Query().Get("ending"),
+		Team: team, Days: days, Period: r.URL.Query().Get("period"), Ending: r.URL.Query().Get("ending"), Admin: u == a.cfg.Owner,
 	})
 	if err != nil {
 		var fault analytics.Fault

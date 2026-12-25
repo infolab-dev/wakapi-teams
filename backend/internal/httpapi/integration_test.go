@@ -69,10 +69,13 @@ func TestIsolation(t *testing.T) {
  'IDE' AS editor,'Go' AS language,'coding' AS category,'model' AS ai_model,
  1 AS ai_input_tokens,0 AS ai_output_tokens,0 AS ai_cached_input_tokens,0 AS ai_line_changes,1 AS human_line_changes
  FROM generate_series(1,10000) i;
+ INSERT INTO teams_stats.events
+ SELECT 20000+i, user_id, now() at time zone 'UTC', 'own', 'IDE', 'Go', 'coding', 'model', 0,0,0,0,1
+ FROM generate_series(1,20) i CROSS JOIN (VALUES ('one'),('two'),('lead')) AS people(user_id);
  INSERT INTO teams(name,owner_name) VALUES('alpha','one'),('beta','two');
  INSERT INTO members(team,username,role,joined,projects)
- VALUES(1,'one','member',now(),'*'),(2,'two','member',now(),'*'),
- (1,'pending','lead',null,'*'),(1,'viewer','viewer',now(),'*'),
+ VALUES(1,'one','lead',now(),'*'),(2,'two','lead',now(),'*'),
+ (1,'pending','lead',null,'*'),(1,'lead','lead',now(),'*'),
  (1,'member','member',now()-interval '2 hours','visible');
  `)
 	if e != nil {
@@ -95,36 +98,30 @@ func TestIsolation(t *testing.T) {
 			t.Fatalf("%s %d", user, code)
 		}
 	}
-	if code, rows := report("viewer", 1); code != 200 || len(rows) != 0 {
-		t.Fatal("unexpected delegated data", code)
+	code, rows := report("member", 1)
+	if code != 200 || len(rows) == 0 {
+		t.Fatal("member report", code)
 	}
-	for _, u := range []string{"member", "one"} {
-		code, rows := report(u, 1)
-		if code != 200 || len(rows) == 0 {
-			t.Fatal("report", code)
-		}
-		var n int64
-		for _, x := range rows {
-			if x.Project != "visible" || x.User != "member" {
-				t.Fatal("privacy")
-			}
-			n += x.Events
-		}
-		if n < 3599 || n > 3602 {
-			t.Fatal("consent date", n)
-		}
-	}
-	_, e = db.Exec(ctx, "UPDATE members SET delegated_at=now()-interval '1 hour' WHERE username='member'")
-	if e != nil {
-		t.Fatal(e)
-	}
-	code, rows := report("viewer", 1)
 	var n int64
 	for _, x := range rows {
+		if x.Project != "visible" || x.User != "member" {
+			t.Fatal("member saw another person or project")
+		}
 		n += x.Events
 	}
-	if code != 200 || n < 1799 || n > 1801 {
-		t.Fatal("delegated window", code, n)
+	if n < 3599 || n > 3602 {
+		t.Fatal("member window", n)
+	}
+	code, rows = report("lead", 1)
+	seen := map[string]bool{}
+	for _, x := range rows {
+		seen[x.User] = true
+	}
+	if code != 200 || !seen["member"] || !seen["one"] || seen["two"] {
+		t.Fatal("lead scope", code, seen)
+	}
+	if code, rows = report("one", 2); code != 200 || len(rows) == 0 {
+		t.Fatal("admin cross-team", code)
 	}
 	for _, body := range []string{`{"action":"delete","team":1}`, `{"action":"invite","team":1,"value":"stranger","role":"lead"}`, `{"action":"remove","team":1,"value":"one"}`} {
 		w := httptest.NewRecorder()
@@ -140,7 +137,7 @@ func TestIsolation(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 5; j++ {
-				if c, _ := report("one", 1); c != 200 {
+				if c, _ := report("lead", 1); c != 200 {
 					t.Error(c)
 				}
 			}
@@ -152,7 +149,13 @@ func TestIsolation(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if code, rows := report("one", 1); code != 200 || len(rows) != 0 {
-		t.Fatal("revocation")
+	code, rows = report("lead", 1)
+	for _, x := range rows {
+		if x.User == "member" {
+			t.Fatal("revocation")
+		}
+	}
+	if code != 200 || len(rows) == 0 {
+		t.Fatal("lead remains", code)
 	}
 }

@@ -10,7 +10,7 @@ components:
     session: {type: apiKey, in: cookie, name: __Host-teams}
     reportToken: {type: http, scheme: bearer}
   parameters:
-    team: {in: query, name: team, required: true, schema: {type: integer, minimum: 1}}
+    team: {in: query, name: team, schema: {type: integer, minimum: 0}, description: Omit or send 0 for the caller's own activity}
     days: {in: query, name: days, required: true, schema: {type: integer, minimum: 1, maximum: 90}}
     period: {in: query, name: period, schema: {type: string, enum: [previous]}}
     ending: {in: query, name: ending, schema: {type: string, format: date}}
@@ -67,7 +67,7 @@ paths:
   /api/me:
     get:
       responses:
-        '200': {description: User, admin flag and visible teams}
+        '200': {description: User, admin flag and visible teams. An administrator sees every team.}
         '401': {description: Session expired or absent}
   /api/report:
     get:
@@ -103,9 +103,9 @@ paths:
               required: [action]
               properties:
                 team: {type: integer}
-                action: {enum: [create, org, share, unshare, privacy, invite, accept, remove, delete]}
+                action: {enum: [create, org, privacy, invite, accept, remove, delete]}
                 value: {type: string}
-                role: {enum: [member, lead, viewer]}
+                role: {enum: [member, lead]}
       responses:
         '200': {$ref: '#/components/responses/success'}
   /api/integration:
