@@ -7,7 +7,7 @@ initdb -D "$dir/data" --encoding=UTF8 --locale=C -A trust >/dev/null
 pg_ctl -D "$dir/data" -o "-k $dir -c listen_addresses='' " -l "$dir/server.log" -w start
 export PGHOST="$dir"
 createdb teams_qa
-TEAMS_TEST_DSN="dbname=teams_qa host=$dir sslmode=disable" go test -v -run TestIsolation -count=1 ./internal/httpapi
+TEAMS_TEST_DSN="dbname=teams_qa host=$dir sslmode=disable" go test -v -run TestIsolation -count=1 ./backend/internal/httpapi
 pg_dump -Fc -f "$dir/test.dump" teams_qa
 createdb restored
 pg_restore --exit-on-error -d restored "$dir/test.dump"

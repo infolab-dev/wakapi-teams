@@ -34,7 +34,7 @@ GET /api/v1/report?team=ID&days=7 с заголовком Authorization: Bearer 
 
 ## Обновление backend
 
-После изменения SQL выполните sqlc generate и sqlc diff (v1.32.0). Файлы миграций Goose лежат в db/migrations. Compose запускает migrate один раз перед API и воркером. Для проверки на сервере из каталога установки выполните
+После изменения SQL выполните sqlc generate -f backend/sqlc.yaml и sqlc diff -f backend/sqlc.yaml (v1.32.0). Файлы миграций Goose лежат в backend/db/migrations. Compose запускает migrate один раз перед API и воркером. Для проверки на сервере из каталога установки выполните
 
 ```sh
 sudo docker compose --env-file .env -f current/compose.yaml ps -a

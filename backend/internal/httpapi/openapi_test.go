@@ -10,7 +10,7 @@ import (
 )
 
 func TestOpenAPIRoutes(t *testing.T) {
-	b, err := os.ReadFile("../../docs/openapi.yaml")
+	b, err := os.ReadFile("../../../docs/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

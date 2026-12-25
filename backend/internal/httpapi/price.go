@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 )
 
 type Price struct {

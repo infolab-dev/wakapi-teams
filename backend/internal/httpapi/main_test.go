@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"github.com/infolab-dev/wakapi-teams/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/analytics"
 	"net/http/httptest"
 	"testing"
 	"time"

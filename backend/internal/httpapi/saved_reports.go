@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 )
 
 type savedReport struct {

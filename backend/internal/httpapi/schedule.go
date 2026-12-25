@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 )
 
 func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {

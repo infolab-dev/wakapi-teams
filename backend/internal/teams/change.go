@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

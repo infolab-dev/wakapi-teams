@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/infolab-dev/wakapi-teams/internal/store"
-	"github.com/infolab-dev/wakapi-teams/internal/teams"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/teams"
 	"github.com/jackc/pgx/v5"
 )
 

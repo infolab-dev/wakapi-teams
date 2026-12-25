@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"github.com/infolab-dev/wakapi-teams/internal/config"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/config"
 	"net/http/httptest"
 	"strings"
 	"testing"

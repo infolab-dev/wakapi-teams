@@ -5,15 +5,15 @@ and [the architecture guide](docs/architecture.ru.md) before changing the design
 
 ## Project layout
 
-- `cmd/teams` builds one Go binary. Its default mode serves the Gin API and embedded React app.
+- `backend/cmd/teams` builds one Go binary. Its default mode serves the Gin API and embedded React app.
   The `migrate` and `worker` commands run database migrations and River jobs separately.
-- `internal/httpapi` owns routes, sessions and access checks. Keep the route definitions
+- `backend/internal/httpapi` owns routes, sessions and access checks. Keep the route definitions
   and [OpenAPI contract](docs/openapi.yaml) in sync.
-- `internal/teams` applies membership and consent changes.
-- `internal/analytics` calculates reports. Keep time windows, consent boundaries and
+- `backend/internal/teams` applies membership and consent changes.
+- `backend/internal/analytics` calculates reports. Keep time windows, consent boundaries and
   project filters consistent across interactive and scheduled reports.
-- `internal/git` contains provider adapters. Use mocked responses for provider tests.
-- `internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
+- `backend/internal/git` contains provider adapters. Use mocked responses for provider tests.
+- `backend/internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
 - `frontend/` contains the Vite, React and TypeScript sources and `frontend/package.json`. Edit sources directly.
   The build generates `frontend/dist/` and the root `teams` binary. Keep both out of commits.
 - `scripts/` holds local build, database checks and the synthetic preview.
@@ -23,10 +23,11 @@ and [the architecture guide](docs/architecture.ru.md) before changing the design
 
 - Teams owns its PostgreSQL database. Read Wakapi activity only through the restricted
   source view. Never run Teams migrations against the Wakapi database.
-- Add numbered Goose migrations in `db/migrations/`. Preserve applied migrations and
+- Add numbered Goose migrations in `backend/db/migrations/`. Preserve applied migrations and
   check upgrades from the previous schema as well as fresh installs.
-- Edit SQL in `db/queries/`, run `sqlc generate` and `sqlc diff`, and commit the generated
-  changes in `internal/store/` with their source. Use parameterized queries with pgx.
+- Edit SQL in `backend/db/queries/`, run `sqlc generate -f backend/sqlc.yaml` and
+  `sqlc diff -f backend/sqlc.yaml`, and commit the generated changes in
+  `backend/internal/store/` with their source. Use parameterized queries with pgx.
 - Check team membership, role and consent on the server. Test denied requests, access
   across teams and revocation. Preserve same-origin checks and secure session cookies.
 - Resolve Git destinations from operator configuration. Verify ownership before cache

@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/infolab-dev/wakapi-teams/internal/analytics"
-	"github.com/infolab-dev/wakapi-teams/internal/git"
-	"github.com/infolab-dev/wakapi-teams/internal/store"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/analytics"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/git"
+	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 )
 
 func (a *app) gitReport(w http.ResponseWriter, r *http.Request, user string) {
