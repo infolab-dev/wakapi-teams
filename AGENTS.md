@@ -57,6 +57,7 @@ Keep changes focused. Review the staged diff for unrelated files and sensitive d
 Report the checks performed and any gaps. Follow the requested branch and release workflow.
 A push to `main` runs CI and then Production VPS Deploy through the `production` GitHub
 environment. Keep the deploy key and server `.env` out of the repository.
-`deploy/release.sh` is the manual release by the operator. `deploy/browser.mjs`
+`deploy/release.sh` is the manual release. It reads `TEAMS_SSH_HOST`,
+`TEAMS_DEPLOY_PATH` and `TEAMS_PUBLIC_URL`. `deploy/browser.mjs`
 uses live credentials and creates temporary data. Run these scripts only for authorized
 release or live verification tasks.

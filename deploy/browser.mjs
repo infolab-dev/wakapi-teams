@@ -2,11 +2,20 @@ import { chromium } from "../frontend/node_modules/playwright-core/index.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const origin = "https://teams.example.org";
+const origin = process.env.TEAMS_PUBLIC_URL;
+const wakapi = process.env.TEAMS_WAKAPI_URL;
 if (process.env.TEAMS_SMOKE !== "1")
   throw Error("Set TEAMS_SMOKE=1 to run against the managed installation");
+if (!origin || !wakapi)
+  throw Error("Set TEAMS_PUBLIC_URL and TEAMS_WAKAPI_URL");
 const cfg = fs.readFileSync(process.env.HOME + "/.wakatime.cfg", "utf8");
-assert.match(cfg, /^api_url\s*=\s*https:\/\/wakapi\.example\.org\/api\s*$/m);
+assert.match(
+  cfg,
+  new RegExp(
+    "^api_url\\s*=\\s*" + wakapi.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "/api\\s*$",
+    "m",
+  ),
+);
 const key = cfg.match(/^api_key\s*=\s*(\S+)/m)[1];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
@@ -37,7 +46,9 @@ try {
       await option.selectOption("default");
       assert.match(
         await option.locator("option:checked").textContent(),
-        /infolab-dev\/wakapi-teams /,
+        new RegExp(
+          (process.env.TEAMS_GIT_REPO || "owner/repo").replace("/", "\\/") + " ",
+        ),
       );
       await button("Запросить данные Git").click();
       await page.locator("details.git section h2").waitFor();

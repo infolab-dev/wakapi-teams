@@ -116,4 +116,4 @@ jobs:
       - name: Check public health
         env:
           REV: ${{ github.sha }}
-        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 "https://teams.example.org/api/health" | grep "$REV"
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 "https://wakapi-teams.infolab.dev/api/health" | grep "$REV"

@@ -4,7 +4,7 @@
 
 Для сборки нужны Go 1.27.5+, Node 22 и npm. Команда sh scripts/build.sh выполняет тесты и собирает teams для Linux amd64. Для запуска задайте DB_PASSWORD случайной hex-строкой в .env с правами 0600 и выполните docker compose up -d --wait. Статус на http://127.0.0.1:13001/api/health содержит SHA.
 
-Пуш в main запускает GitHub Actions: сначала проверки, затем Production VPS Deploy из среды production. Секреты среды — SSH_PRIVATE_KEY, SSH_USER, SSH_HOST, SSH_PROXY_JUMP_HOST и DEPLOY_PATH. Серверный .env не заменяется. Ручной выпуск оператора остаётся sh deploy/release.sh через TEAMS_SSH_HOST и каталог TEAMS_DEPLOY_PATH. Для отката на сервере из этого каталога используйте sudo docker compose --env-file .env -f releases/<SHA>/compose.yaml up -d --wait и переключите ссылку current на проверенный выпуск. БД сохраняется в именованном томе. Проверяйте совместимость схемы.
+Пуш в main запускает GitHub Actions: сначала проверки, затем Production VPS Deploy из среды production. Секреты среды — SSH_PRIVATE_KEY, SSH_USER, SSH_HOST, SSH_PROXY_JUMP_HOST и DEPLOY_PATH. Серверный .env не заменяется. Ручной выпуск выполняется командой sh deploy/release.sh с переменными TEAMS_SSH_HOST, TEAMS_DEPLOY_PATH и TEAMS_PUBLIC_URL. Для отката на сервере из этого каталога используйте sudo docker compose --env-file .env -f releases/<SHA>/compose.yaml up -d --wait и переключите ссылку current на проверенный выпуск. БД сохраняется в именованном томе. Проверяйте совместимость схемы.
 
 Укажите в .env OWNER (логин администратора Wakapi), WAKAPI_URL (HTTPS-адрес Wakapi без конечного слеша), PUBLIC_URL (точный HTTPS origin Teams). Вход возможен только с действующим ключом этого сервера. Приглашение вводится по точному логину и появится после входа в Teams. Учётную запись в Wakapi создают отдельно. Не переиспользуйте логины удалённых пользователей. Ключи не сохраняются, сессии действуют до выхода или 12 часов.
 
@@ -30,7 +30,7 @@ GET /api/v1/report?team=ID&days=7 с заголовком Authorization: Bearer 
 
 - sh scripts/build.sh — проверка Go, фронтенда и сборка.
 - sh scripts/check-db.sh — PostgreSQL в каталоге временных файлов через закрытый Unix socket. Добавьте в PATH каталог bin PostgreSQL. Синтетические пользователи проверяют границы команд, согласие и отзыв, фильтрацию проектов, 50 запросов к 10 000 событий и восстановление тестового дампа.
-- TEAMS_SMOKE=1 node deploy/browser.mjs — тест установленного сервиса в отдельном Chrome с ключом владельца из ~/.wakatime.cfg. Создаёт временную команду и удаляет её после проверки. Требует данных ИИ в течение последних семи дней. Не запускайте на чужих установках.
+- TEAMS_SMOKE=1 TEAMS_PUBLIC_URL=... TEAMS_WAKAPI_URL=... node deploy/browser.mjs — тест установленного сервиса в отдельном Chrome с ключом владельца из ~/.wakatime.cfg. Создаёт временную команду и удаляет её после проверки. Требует данных ИИ в течение последних семи дней. Не запускайте на чужих установках.
 
 ## Обновление backend
 

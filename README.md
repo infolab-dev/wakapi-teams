@@ -2,7 +2,7 @@
 
 Self-hosted team dashboards for Wakapi.
 
-[Sign in](https://teams.example.org) ·
+[Sign in](https://wakapi-teams.infolab.dev) ·
 [Features](#features) ·
 [Setup](#setup) ·
 [API](#api) ·
