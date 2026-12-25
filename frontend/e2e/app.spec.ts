@@ -13,6 +13,7 @@ test("renders the synthetic team dashboard", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Активность по дням")).toBeVisible();
   await expect(page.getByText("Использование ИИ")).toBeVisible();
+  await expect(page.getByText("Оценка расходов на ИИ")).toHaveCount(0);
   await page.getByLabel("Период").selectOption("14");
   await expect(page.getByLabel("Период")).toHaveValue("14");
 });

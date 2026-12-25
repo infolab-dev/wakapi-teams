@@ -29,7 +29,6 @@ SELECT coalesce(json_agg(x ORDER BY id),'[]')::text FROM
  CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
  CASE WHEN t.owner_name=$1 THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
- CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(p ORDER BY effective DESC) FROM prices p WHERE p.team=t.id) END AS prices,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
  CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
  FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
@@ -72,12 +71,6 @@ INSERT INTO dashboards (team,username,name,days,person,project,hours)
  SELECT members.team,members.username,$3,$4,$5,$6,$7 FROM members
  WHERE members.team=$1 AND members.username=$2 AND members.joined IS NOT NULL
  ON CONFLICT(team,username,name) DO UPDATE SET days=$4,person=$5,project=$6,hours=$7;
--- name: DeletePrice :execrows
-DELETE FROM prices p USING teams t WHERE t.id=$1 AND t.owner_name=$2 AND p.team=t.id AND p.model=$3 AND p.effective=$4::text::date;
--- name: SavePrice :execrows
-INSERT INTO prices (team,model,effective,input,output,cached)
- SELECT id,$3,$4::text::date,$5,$6,$7 FROM teams WHERE id=$1 AND owner_name=$2
- ON CONFLICT(team,model,effective) DO UPDATE SET input=$5,output=$6,cached=$7;
 -- name: IssueToken :execrows
 INSERT INTO integrations(team,digest,expires) SELECT id,$3,now()+interval '30 days' FROM teams WHERE id=$1 AND owner_name=$2
  ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires;

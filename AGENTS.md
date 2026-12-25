@@ -40,7 +40,7 @@ and npm. Install PostgreSQL command-line tools for database checks.
 
 - Format changed Go files with `gofmt`. Follow the existing style for TypeScript and React.
 - Run `sh scripts/build.sh` for code changes. It installs locked frontend dependencies,
-  builds assets, checks cost calculations, runs Go tests and vet, and builds for Linux amd64.
+  builds assets, runs Go tests and vet, and builds for Linux amd64.
 - Run `sh scripts/check-db.sh` for changes to SQL, permissions, reports or jobs. It creates
   a temporary local cluster and tests isolation, migrations, background work and restore.
 - Run `go test -race ./...` for concurrency changes. For UI changes, check desktop

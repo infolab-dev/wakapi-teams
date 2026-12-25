@@ -13,7 +13,6 @@ type Querier interface {
 	CreateEditions(ctx context.Context) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, error)
-	DeletePrice(ctx context.Context, arg DeletePriceParams) (int64, error)
 	DeleteSavedReport(ctx context.Context, arg DeleteSavedReportParams) (int64, error)
 	DeleteTeam(ctx context.Context, arg DeleteTeamParams) (int64, error)
 	EditionAllowed(ctx context.Context, arg EditionAllowedParams) (bool, error)
@@ -30,7 +29,6 @@ type Querier interface {
 	RemoveOldAudit(ctx context.Context) error
 	RemoveOldEditions(ctx context.Context) error
 	RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error)
-	SavePrice(ctx context.Context, arg SavePriceParams) (int64, error)
 	SaveSavedReport(ctx context.Context, arg SaveSavedReportParams) (int64, error)
 	SessionUser(ctx context.Context, digest []byte) (string, error)
 	SetCadence(ctx context.Context, arg SetCadenceParams) (int64, error)

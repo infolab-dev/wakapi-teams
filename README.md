@@ -16,7 +16,7 @@ Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wa
 
 - **Consent and roles.** Invite by Wakapi username. Members choose which projects to share and whether leads and observers can see their activity.
 - **Team activity.** Compare periods, filter by person or project and explore languages, editors and daily activity.
-- **AI analytics.** Review model usage, token coverage and line changes. Set dated prices to estimate costs.
+- **AI analytics.** Review model usage, token coverage and line changes.
 - **Reports.** Save personal filters and goals, download CSV or read scheduled summaries inside Teams.
 
 <a id="setup"></a>

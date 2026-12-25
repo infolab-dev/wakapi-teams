@@ -149,7 +149,6 @@ func (a *app) routes() http.Handler {
 		send(c.Writer, 200, true)
 	})
 	private.POST("/integration", member(a.integrate))
-	private.POST("/price", member(a.price))
 	private.POST("/dashboard", member(a.dashboard))
 	private.POST("/team", member(a.change))
 	m.GET("/", spa)

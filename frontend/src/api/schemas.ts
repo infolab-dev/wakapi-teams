@@ -18,15 +18,6 @@ export const savedReportSchema = z.object({
   hours: z.number(),
 });
 
-export const priceSchema = z.object({
-  team: z.number().optional(),
-  model: z.string(),
-  effective: z.string(),
-  input: z.number(),
-  output: z.number(),
-  cached: z.number(),
-});
-
 export const historySchema = z.object({
   id: z.number(),
   actor: z.string(),
@@ -53,7 +44,6 @@ export const teamSchema = z.object({
   cadence: z.number().nullable().optional(),
   expires: z.string().nullable().optional(),
   editions: z.array(editionSchema).nullable().optional(),
-  prices: z.array(priceSchema).nullable().optional(),
   history: z.array(historySchema).nullable().optional(),
   members: z.array(memberSchema).nullable().optional(),
 });

@@ -1,10 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { keys } from "../../api/keys";
-import type { Price, SavedReport } from "../../api/types";
+import type { SavedReport } from "../../api/types";
 import { Alert, Button, Card, Select } from "../../components/ui";
 import { Usage } from "../ai/Usage";
-import { Prices } from "../prices/Prices";
 import { SavedReports } from "../saved-reports/SavedReports";
 import { useReport } from "../../api/queries";
 import { downloadCsv } from "../../lib/csv";
@@ -15,15 +14,11 @@ import { Bars, Days } from "./Charts";
 
 export function Report({
   team,
-  owner,
   own,
-  prices,
   views,
 }: {
   team: number;
-  owner: boolean;
   own: boolean;
-  prices: Price[];
   views?: SavedReport[] | null;
 }) {
   const [params, setParams] = useSearchParams();
@@ -165,9 +160,6 @@ export function Report({
             person={person}
             days={days}
           />
-          {owner && (
-            <Prices rows={rows} prices={prices} team={team} />
-          )}
           <Days rows={rows} days={days} to={current.data!.to} />
           <div className="grid grid-cols-2 gap-4 max-[780px]:grid-cols-1">
             {(

@@ -84,15 +84,6 @@ export function useTeamMutation() {
   });
 }
 
-export function usePriceMutation(team: number) {
-  const refresh = useInvalidateMe();
-  return useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      api("price", { team, ...payload }),
-    onSuccess: () => refresh(),
-  });
-}
-
 export function useSavedReportMutation() {
   const refresh = useInvalidateMe();
   return useMutation({

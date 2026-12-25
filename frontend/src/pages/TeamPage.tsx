@@ -94,9 +94,7 @@ export function TeamPage() {
           <Suspense fallback={<p>Загрузка…</p>}>
             <Report
               team={team.id}
-              owner={own}
               own={own || team.role !== "member"}
-              prices={team.prices || []}
               views={team.views}
             />
           </Suspense>

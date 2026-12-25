@@ -121,25 +121,6 @@ paths:
                 days: {enum: [0, 1, 7]}
       responses:
         '200': {description: Token returned only on issue}
-  /api/price:
-    post:
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [team, model, effective]
-              properties:
-                team: {type: integer}
-                model: {type: string}
-                effective: {type: string, format: date}
-                input: {type: number}
-                output: {type: number}
-                cached: {type: number}
-                remove: {type: boolean}
-      responses:
-        '200': {$ref: '#/components/responses/success'}
   /api/dashboard:
     post:
       requestBody:

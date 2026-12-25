@@ -72,30 +72,6 @@ func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
-const deletePrice = `-- name: DeletePrice :execrows
-DELETE FROM prices p USING teams t WHERE t.id=$1 AND t.owner_name=$2 AND p.team=t.id AND p.model=$3 AND p.effective=$4::text::date
-`
-
-type DeletePriceParams struct {
-	ID        int32
-	OwnerName string
-	Model     string
-	Column4   string
-}
-
-func (q *Queries) DeletePrice(ctx context.Context, arg DeletePriceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deletePrice,
-		arg.ID,
-		arg.OwnerName,
-		arg.Model,
-		arg.Column4,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteSavedReport = `-- name: DeleteSavedReport :execrows
 DELETE FROM dashboards WHERE team=$1 AND username=$2 AND name=$3
 `
@@ -266,7 +242,6 @@ SELECT coalesce(json_agg(x ORDER BY id),'[]')::text FROM
  CASE WHEN t.owner_name=$1 THEN (SELECT cadence FROM integrations WHERE team=t.id) END AS cadence,
  CASE WHEN t.owner_name=$1 THEN (SELECT expires FROM integrations WHERE team=t.id) END AS expires,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(ed ORDER BY ending DESC) FROM (SELECT ending,days FROM editions WHERE team=t.id ORDER BY ending DESC LIMIT 12) ed) END AS editions,
- CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(p ORDER BY effective DESC) FROM prices p WHERE p.team=t.id) END AS prices,
  CASE WHEN t.owner_name=$1 THEN (SELECT json_agg(a ORDER BY a.id DESC) FROM (SELECT id,actor,action,target,created FROM audit WHERE team=t.id ORDER BY id DESC LIMIT 50) a) END AS history,
  CASE WHEN m.joined IS NOT NULL THEN (SELECT json_agg(json_build_object('user',n.username,'active',n.joined IS NOT NULL,'role',n.role) ORDER BY n.username)
  FROM members n WHERE n.team=t.id AND (n.joined IS NOT NULL OR t.owner_name=$1)) END AS members
@@ -345,38 +320,6 @@ type RevokeTokenParams struct {
 
 func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeToken, arg.ID, arg.OwnerName)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const savePrice = `-- name: SavePrice :execrows
-INSERT INTO prices (team,model,effective,input,output,cached)
- SELECT id,$3,$4::text::date,$5,$6,$7 FROM teams WHERE id=$1 AND owner_name=$2
- ON CONFLICT(team,model,effective) DO UPDATE SET input=$5,output=$6,cached=$7
-`
-
-type SavePriceParams struct {
-	ID        int32
-	OwnerName string
-	Model     string
-	Column4   string
-	Input     float64
-	Output    float64
-	Cached    float64
-}
-
-func (q *Queries) SavePrice(ctx context.Context, arg SavePriceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, savePrice,
-		arg.ID,
-		arg.OwnerName,
-		arg.Model,
-		arg.Column4,
-		arg.Input,
-		arg.Output,
-		arg.Cached,
-	)
 	if err != nil {
 		return 0, err
 	}

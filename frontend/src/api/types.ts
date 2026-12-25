@@ -16,15 +16,6 @@ export type SavedReport = {
   hours: number;
 };
 
-export type Price = {
-  team?: number;
-  model: string;
-  effective: string;
-  input: number;
-  output: number;
-  cached: number;
-};
-
 export type HistoryItem = {
   id: number;
   actor: string;
@@ -51,7 +42,6 @@ export type Team = {
   cadence?: number | null;
   expires?: string | null;
   editions?: Edition[] | null;
-  prices?: Price[] | null;
   history?: HistoryItem[] | null;
   members?: Member[] | null;
 };
