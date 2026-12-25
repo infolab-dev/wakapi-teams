@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { keys } from "../../api/keys";
 import type { SavedReport } from "../../api/types";
-import { Alert, Button, Card, Select } from "../../components/ui";
+import { FilterOption, FilterSelect } from "../../components/FilterSelect";
 import { Usage } from "../ai/Usage";
 import { SavedReports } from "../saved-reports/SavedReports";
 import { useReport } from "../../api/queries";
@@ -11,6 +11,15 @@ import { parseDays, reportDays } from "../../lib/days";
 import { duration } from "../../lib/format";
 import { filterRows, sum, unique } from "../../lib/report";
 import { Bars, Days } from "./Charts";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function Report({
   team,
@@ -47,60 +56,66 @@ export function Report({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="my-2 text-[20px] tracking-[-0.04em]">
+        <h2 className="text-xl font-medium tracking-tight">
           {team === 0 && own
             ? "Обзор установки"
             : own
               ? "Обзор команды"
               : "Моя активность"}
         </h2>
-        <nav className="my-3 flex max-w-full flex-wrap gap-3 max-[780px]:gap-1.5">
-          <Select
-            aria-label="Период"
-            className="max-w-[230px] max-[780px]:max-w-full max-[780px]:text-[14px]"
-            value={days}
-            onChange={(event) =>
-              update({ days: event.target.value, person: "", project: "" })
+        <nav className="flex max-w-full flex-wrap gap-2">
+          <FilterSelect
+            label="Период"
+            value={String(days)}
+            onValueChange={(value) =>
+              update({ days: value, person: "", project: "" })
             }
+            className="min-w-[120px]"
           >
             {reportDays.map((value) => (
-              <option key={value} value={value}>
+              <FilterOption key={value} value={String(value)}>
                 {value} дней
-              </option>
+              </FilterOption>
             ))}
-          </Select>
+          </FilterSelect>
           {own && (
-            <Select
-              aria-label="Участник"
-              className="max-w-[230px] max-[780px]:max-w-full"
+            <FilterSelect
+              label="Участник"
               value={person}
-              onChange={(event) => update({ person: event.target.value })}
+              onValueChange={(value) => update({ person: value })}
+              className="min-w-[160px]"
             >
-              <option value="">{team === 0 ? "Все пользователи" : "Все участники"}</option>
+              <FilterOption value="">
+                {team === 0 ? "Все пользователи" : "Все участники"}
+              </FilterOption>
               {person && !current.data?.users?.includes(person) && (
-                <option value={person}>{person}</option>
+                <FilterOption value={person}>{person}</FilterOption>
               )}
               {current.data?.users?.map((user) => (
-                <option key={user}>{user}</option>
+                <FilterOption key={user} value={user}>
+                  {user}
+                </FilterOption>
               ))}
-            </Select>
+            </FilterSelect>
           )}
-          <Select
-            aria-label="Проект"
-            className="max-w-[230px] max-[780px]:max-w-full"
+          <FilterSelect
+            label="Проект"
             value={project}
-            onChange={(event) => update({ project: event.target.value })}
+            onValueChange={(value) => update({ project: value })}
+            className="min-w-[150px]"
           >
-            <option value="">Все проекты</option>
+            <FilterOption value="">Все проекты</FilterOption>
             {project && !unique(list, "Project").includes(project) && (
-              <option value={project}>{project}</option>
+              <FilterOption value={project}>{project}</FilterOption>
             )}
             {unique(list, "Project").map((item) => (
-              <option key={item}>{item}</option>
+              <FilterOption key={item} value={item}>
+                {item}
+              </FilterOption>
             ))}
-          </Select>
+          </FilterSelect>
           <Button
-            tone="light"
+            variant="outline"
             onClick={() =>
               client.invalidateQueries({ queryKey: keys.reports(team) })
             }
@@ -108,7 +123,7 @@ export function Report({
             Обновить
           </Button>
           <Button disabled={!rows.length} onClick={() => downloadCsv(rows)}>
-            ↓ CSV
+            CSV
           </Button>
         </nav>
       </div>
@@ -130,16 +145,27 @@ export function Report({
         />
       )}
       {current.isPending ? (
-        <p>Загрузка…</p>
+        <div className="mt-5 space-y-3">
+          <Skeleton className="h-24 w-full" />
+          <p className="text-sm text-muted-foreground">Загрузка…</p>
+        </div>
       ) : current.error ? (
-        <Alert>{current.error.message}</Alert>
+        <Alert variant="destructive" className="mt-5">
+          <AlertDescription>{current.error.message}</AlertDescription>
+        </Alert>
       ) : !rows.length ? (
-        <Card>
-          За этот период событий нет. Проверьте фильтры и подключение к Wakapi.
+        <Card className="mt-5">
+          <CardHeader>
+            <CardTitle>Нет событий</CardTitle>
+            <CardDescription>
+              За этот период событий нет. Проверьте фильтры и подключение к
+              Wakapi.
+            </CardDescription>
+          </CardHeader>
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-4 gap-4 max-[780px]:grid-cols-2">
+          <div className="mt-5 grid grid-cols-4 gap-4 max-[780px]:grid-cols-2">
             {(
               [
                 ["Активное время", duration(sum(rows))],
@@ -151,11 +177,13 @@ export function Report({
                 ],
               ] as const
             ).map(([label, value]) => (
-              <Card key={label} className="m-0">
-                <small className="text-muted">{label}</small>
-                <strong className="mt-1.5 block text-[26px] tracking-[-1px] max-[780px]:text-[20px]">
-                  {value}
-                </strong>
+              <Card key={label}>
+                <CardHeader>
+                  <CardDescription>{label}</CardDescription>
+                  <CardTitle className="text-2xl tracking-tight max-[780px]:text-xl">
+                    {value}
+                  </CardTitle>
+                </CardHeader>
               </Card>
             ))}
           </div>
@@ -167,7 +195,7 @@ export function Report({
             days={days}
           />
           <Days rows={rows} days={days} to={current.data!.to} />
-          <div className="grid grid-cols-2 gap-4 max-[780px]:grid-cols-1">
+          <div className="mt-4 grid grid-cols-2 gap-4 max-[780px]:grid-cols-1">
             {(
               [
                 ["User", "Рейтинг по активному времени"],
@@ -179,7 +207,7 @@ export function Report({
               <Bars key={field} field={field} title={title} rows={rows} />
             ))}
           </div>
-          <p>
+          <p className="mt-4 text-sm text-muted-foreground">
             Учитываются промежутки до двух минут между событиями одного человека.
             Доля ИИ считается от времени разработки. Это оценка активности, не
             табель рабочего времени.

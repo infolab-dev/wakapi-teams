@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { nameSchema, type NameValues } from "../forms/schemas";
-import { Button, Input } from "./ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export function NameForm({
   label,
@@ -22,7 +23,7 @@ export function NameForm({
   });
   return (
     <form
-      className="flex flex-wrap items-center gap-3 max-[600px]:w-full"
+      className="flex flex-wrap items-center gap-2 max-[600px]:w-full"
       onSubmit={form.handleSubmit(async ({ value }) => {
         await onSubmit(value);
         form.reset();
@@ -34,6 +35,7 @@ export function NameForm({
         autoComplete="off"
         placeholder={label}
         maxLength={secret ? 512 : 64}
+        className="min-w-[160px] flex-1"
         {...form.register("value")}
       />
       <Button disabled={disabled || form.formState.isSubmitting}>{button}</Button>

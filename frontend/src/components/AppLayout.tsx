@@ -1,7 +1,9 @@
 import { Outlet, useNavigate } from "react-router";
 import { useLogout, useMe } from "../api/queries";
 import { Brand } from "./Brand";
-import { Alert, Button } from "./ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 
 export function AppLayout() {
   const me = useMe();
@@ -9,14 +11,14 @@ export function AppLayout() {
   const logout = useLogout();
 
   return (
-    <>
-      <header className="flex flex-wrap items-center gap-3 border-b border-[#e6e8f0] bg-white px-[max(5vw,20px)] py-[17px] max-[600px]:p-3 max-[600px]:text-[13px]">
+    <div className="min-h-dvh bg-background">
+      <header className="flex flex-wrap items-center gap-3 px-[max(5vw,20px)] py-4 max-[600px]:px-3">
         <div className="mr-auto">
           <Brand />
         </div>
-        <span className="text-muted">{me.data?.user}</span>
+        <span className="text-sm text-muted-foreground">{me.data?.user}</span>
         <Button
-          tone="light"
+          variant="outline"
           disabled={logout.isPending}
           onClick={() =>
             logout.mutate(undefined, {
@@ -27,10 +29,15 @@ export function AppLayout() {
           Выйти
         </Button>
       </header>
-      <main className="mx-auto my-9 max-w-[1160px] px-6 max-[600px]:my-4 max-[600px]:px-3.5">
-        {logout.error && <Alert>{logout.error.message}</Alert>}
+      <Separator />
+      <main className="mx-auto my-8 max-w-[1160px] px-6 max-[600px]:my-4 max-[600px]:px-3.5">
+        {logout.error && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{logout.error.message}</AlertDescription>
+          </Alert>
+        )}
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }

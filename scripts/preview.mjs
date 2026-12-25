@@ -75,7 +75,7 @@ try {
   await page.goto("https://preview.invalid/");
   await page.getByText("Активность по дням").waitFor();
   const box = await page
-    .locator("section")
+    .locator("[data-slot=card]")
     .filter({ hasText: "Активность по дням" })
     .boundingBox();
   fs.mkdirSync("test-results", { recursive: true });

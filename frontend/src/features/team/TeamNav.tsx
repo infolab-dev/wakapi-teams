@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { Team } from "../../api/types";
+import { Button } from "@/components/ui/button";
 
 export function TeamNav({
   teams,
@@ -11,29 +12,24 @@ export function TeamNav({
   overview?: boolean;
 }) {
   return (
-    <nav className="my-3 mb-[22px] flex max-w-full flex-wrap gap-3">
+    <nav className="my-4 flex max-w-full flex-wrap gap-2">
       {overview && (
-        <Link
-          to="/"
-          className={`rounded-[9px] px-[15px] py-2.5 font-[550] no-underline ${
-            current === 0 ? "bg-brand text-white" : "bg-soft text-[#394560]"
-          }`}
-        >
-          Все данные
-        </Link>
+        <Button variant={current === 0 ? "default" : "secondary"} asChild>
+          <Link to="/">Все данные</Link>
+        </Button>
       )}
       {teams.map((item) => (
-        <Link
+        <Button
           key={item.id}
-          to={"/teams/" + item.id}
-          className={`rounded-[9px] px-[15px] py-2.5 font-[550] no-underline ${
-            item.id === current ? "bg-brand text-white" : "bg-soft text-[#394560]"
-          }`}
+          variant={item.id === current ? "default" : "secondary"}
+          asChild
         >
-          {(item.organization !== "Основная" ? item.organization + " / " : "") +
-            item.name +
-            (!item.joined ? " · приглашение" : "")}
-        </Link>
+          <Link to={"/teams/" + item.id}>
+            {(item.organization !== "Основная" ? item.organization + " / " : "") +
+              item.name +
+              (!item.joined ? " · приглашение" : "")}
+          </Link>
+        </Button>
       ))}
     </nav>
   );

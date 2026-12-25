@@ -1,10 +1,25 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { SavedReport } from "../../api/types";
-import { Alert, Button, Card, Input } from "../../components/ui";
 import { useSavedReportMutation } from "../../api/queries";
 import { duration } from "../../lib/format";
 import { savedReportSchema } from "../../forms/schemas";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 
 export function SavedReports({
   team,
@@ -53,71 +68,85 @@ export function SavedReports({
 
   return (
     <>
-      <details className="mb-3.5 border-b border-[#e3e6f1] py-3.5">
-        <summary className="cursor-pointer font-semibold text-brand">
+      <Collapsible className="mt-4 rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
+        <CollapsibleTrigger className="cursor-pointer text-sm font-medium">
           Мои отчёты и цели · {views.length}
-        </summary>
-        <nav className="my-3 flex flex-wrap gap-3">
-          {views.map((view) => (
-            <Button
-              tone="light"
-              key={view.name}
-              onClick={() => {
-                form.reset({ name: view.name, hours: view.hours });
-                onApply(view);
-              }}
-            >
-              {view.name} · {view.days} д.
-            </Button>
-          ))}
-        </nav>
-        <form
-          className="my-3 flex flex-wrap items-center gap-3"
-          onSubmit={form.handleSubmit(() => save(false))}
-        >
-          <Input
-            aria-label="Название отчёта"
-            maxLength={40}
-            placeholder="Название отчёта"
-            {...form.register("name")}
-          />
-          <label>
-            Цель, ч{" "}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-3">
+          <nav className="mb-3 flex flex-wrap gap-2">
+            {views.map((view) => (
+              <Button
+                variant="secondary"
+                key={view.name}
+                onClick={() => {
+                  form.reset({ name: view.name, hours: view.hours });
+                  onApply(view);
+                }}
+              >
+                {view.name} · {view.days} д.
+              </Button>
+            ))}
+          </nav>
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={form.handleSubmit(() => save(false))}
+          >
             <Input
-              type="number"
-              min={0}
-              max={100000}
-              className="ml-2 w-28 flex-none"
-              {...form.register("hours")}
+              aria-label="Название отчёта"
+              maxLength={40}
+              placeholder="Название отчёта"
+              className="max-w-xs"
+              {...form.register("name")}
             />
-          </label>
-          <Button disabled={!name.trim() || saveView.isPending}>
-            Сохранить фильтры
-          </Button>
-          {views.some((item) => item.name === name) && (
-            <Button
-              tone="danger"
-              type="button"
-              disabled={saveView.isPending}
-              onClick={() => save(true)}
-            >
-              Удалить отчёт
+            <div className="grid gap-1.5">
+              <Label htmlFor="goal-hours">Цель, ч</Label>
+              <Input
+                id="goal-hours"
+                type="number"
+                min={0}
+                max={100000}
+                className="w-28"
+                {...form.register("hours")}
+              />
+            </div>
+            <Button disabled={!name.trim() || saveView.isPending}>
+              Сохранить фильтры
             </Button>
+            {views.some((item) => item.name === name) && (
+              <Button
+                variant="destructive"
+                type="button"
+                disabled={saveView.isPending}
+                onClick={() => save(true)}
+              >
+                Удалить отчёт
+              </Button>
+            )}
+          </form>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Личная подборка по текущим фильтрам. Ноль отключает цель. Повторное
+            сохранение по имени обновляет отчёт.
+          </p>
+          {saveView.error && (
+            <Alert variant="destructive" className="mt-2">
+              <AlertDescription>{saveView.error.message}</AlertDescription>
+            </Alert>
           )}
-        </form>
-        <small className="text-muted">
-          Личная подборка по текущим фильтрам. Ноль отключает цель. Повторное
-          сохранение по имени обновляет отчёт.
-        </small>
-        {saveView.error && <Alert>{saveView.error.message}</Alert>}
-      </details>
+        </CollapsibleContent>
+      </Collapsible>
       {hours > 0 && total != null && (
-        <Card>
-          <b>
-            Цель за {days} дней · {duration(total)} из {hours} ч
-          </b>
-          <progress value={total} max={hours * 3600} />
-          {Math.round(total / 36 / hours)}%
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>
+              Цель за {days} дней · {duration(total)} из {hours} ч
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Progress
+              value={Math.min(100, (100 * total) / (hours * 3600))}
+            />
+            <p className="text-sm">{Math.round(total / 36 / hours)}%</p>
+          </CardContent>
         </Card>
       )}
     </>

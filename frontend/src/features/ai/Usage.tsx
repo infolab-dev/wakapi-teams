@@ -1,7 +1,21 @@
 import type { Activity } from "../../api/types";
-import { Card } from "../../components/ui";
 import { duration, formatNumber } from "../../lib/format";
 import { filterRows, sum } from "../../lib/report";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export function Usage({
   rows,
@@ -33,7 +47,7 @@ export function Usage({
   }
   return (
     <>
-      <p className="text-[13px] text-muted">
+      <p className="mt-4 text-sm text-muted-foreground">
         {before?.length
           ? "Предыдущие " +
             days +
@@ -44,21 +58,21 @@ export function Usage({
               : "")
           : "Недостаточно данных для сравнения с прошлым периодом"}
       </p>
-      <Card>
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-[20px] tracking-[-0.04em]">Использование ИИ</h2>
-          <small className="text-muted">
+      <Card className="mt-4">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+          <CardTitle>Использование ИИ</CardTitle>
+          <CardDescription>
             События с токенами · {sum(values, "TokenEvents")} из{" "}
             {sum(values, "Events")}
-          </small>
-        </div>
-        {!values.length ? (
-          <p>Клиенты не передали данные ИИ за этот период.</p>
-        ) : (
-          <div className="overflow-auto">
-            <table className="w-full border-collapse whitespace-nowrap tabular-nums">
-              <thead>
-                <tr>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!values.length ? (
+            <p>Клиенты не передали данные ИИ за этот период.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
                   {[
                     "Модель",
                     "Время ИИ",
@@ -66,34 +80,32 @@ export function Usage({
                     "Выход",
                     "Кэш",
                     "Изменения строк ИИ",
-                  ].map((title) => (
-                    <th
+                  ].map((title, index) => (
+                    <TableHead
                       key={title}
-                      className="bg-[#f7f8fb] px-3 py-3 text-right text-[12px] text-muted first:text-left"
+                      className={index === 0 ? "" : "text-right"}
                     >
                       {title}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {[...models.entries()]
                   .sort(
                     (a, b) =>
                       sum(b[1], "InputTokens") - sum(a[1], "InputTokens"),
                   )
                   .map(([model, items]) => (
-                    <tr key={model}>
-                      <td className="border-b border-[#edf0f6] px-3 py-3 text-left">
-                        {model}
-                      </td>
-                      <td className="border-b border-[#edf0f6] px-3 py-3 text-right">
+                    <TableRow key={model}>
+                      <TableCell>{model}</TableCell>
+                      <TableCell className="text-right">
                         {duration(
                           sum(
                             items.filter((item) => item.Category === "ai coding"),
                           ),
                         )}
-                      </td>
+                      </TableCell>
                       {(
                         [
                           "InputTokens",
@@ -102,25 +114,23 @@ export function Usage({
                           "AIChanges",
                         ] as const
                       ).map((key) => (
-                        <td
-                          key={key}
-                          className="border-b border-[#edf0f6] px-3 py-3 text-right"
-                        >
+                        <TableCell key={key} className="text-right">
                           {formatNumber(sum(items, key))}
-                        </td>
+                        </TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p className="mb-0.5 text-[13px]">
-          Изменения строк по данным клиентов · ИИ {formatNumber(sum(rows, "AIChanges"))}{" "}
-          · человек {formatNumber(sum(rows, "HumanChanges"))}. Прочерк означает, что
-          нет ненулевых значений. Токены кэша показаны отдельно и могут входить во
-          входные.
-        </p>
+              </TableBody>
+            </Table>
+          )}
+          <p className="mt-3 text-sm text-muted-foreground">
+            Изменения строк по данным клиентов · ИИ{" "}
+            {formatNumber(sum(rows, "AIChanges"))} · человек{" "}
+            {formatNumber(sum(rows, "HumanChanges"))}. Прочерк означает, что нет
+            ненулевых значений. Токены кэша показаны отдельно и могут входить во
+            входные.
+          </p>
+        </CardContent>
       </Card>
     </>
   );

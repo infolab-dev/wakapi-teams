@@ -1,14 +1,24 @@
 import { lazy, Suspense, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { ConfirmAction } from "../components/ConfirmAction";
 import { NameForm } from "../components/NameForm";
-import { Alert, Button } from "../components/ui";
 import { Access, History } from "../features/access/Access";
 import { Schedule } from "../features/schedule/Schedule";
 import { Members } from "../features/team/Members";
 import { TeamNav } from "../features/team/TeamNav";
 import { refreshMe, useMe, useTeamMutation } from "../api/queries";
 import { useUi } from "../store/ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const Report = lazy(() =>
   import("../features/report/Report").then((module) => ({
@@ -62,7 +72,7 @@ export function TeamPage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[30px] tracking-[-0.04em] max-[600px]:text-[25px]">
+        <h1 className="text-3xl font-medium tracking-tight max-[600px]:text-2xl">
           Команды
         </h1>
         <NameForm
@@ -72,31 +82,39 @@ export function TeamPage() {
           onSubmit={(value) => act("create", value, 0)}
         />
       </div>
-      {error && <Alert>{error}</Alert>}
+      {error && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       <TeamNav
         teams={me.data.teams}
         current={team.id}
         overview={me.data.admin}
       />
       {!team.joined ? (
-        <section className="my-5 rounded-[17px] border border-line bg-white p-6">
-          <h2 className="text-[20px]">Приглашение от {team.owner}</h2>
-          <p className="text-muted">
-            Руководители увидят логин, время, проекты, редакторы, языки и
-            показатели ИИ с момента вступления. Выход закрывает доступ к новым
-            запросам. Скачанные CSV остаются у получателя.
-          </p>
-          <Access key={team.id} team={team} onAction={act} />
-          <Button tone="light" onClick={() => act("remove", user)}>
-            Отклонить
-          </Button>
-        </section>
+        <Card className="my-5">
+          <CardHeader>
+            <CardTitle>Приглашение от {team.owner}</CardTitle>
+            <CardDescription>
+              Руководители увидят логин, время, проекты, редакторы, языки и
+              показатели ИИ с момента вступления. Выход закрывает доступ к новым
+              запросам. Скачанные CSV остаются у получателя.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Access key={team.id} team={team} onAction={act} />
+            <Button variant="outline" onClick={() => act("remove", user)}>
+              Отклонить
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          <Suspense fallback={<p>Загрузка…</p>}>
+          <Suspense fallback={<Skeleton className="h-40 w-full" />}>
             <Report team={team.id} own={lead} views={team.views} />
           </Suspense>
-          <section>
+          <section className="mt-6 space-y-3">
             <Access team={team} onAction={act} />
             {lead && (
               <>
@@ -113,26 +131,27 @@ export function TeamPage() {
               onRemove={(value) => act("remove", value)}
             />
           </section>
-          <Button
-            tone="light"
-            onClick={() =>
-              confirm("Выйти из команды?") && act("remove", user)
-            }
-          >
-            Выйти из команды
-          </Button>
-          {lead && (
-            <Button
-              tone="danger"
-              onClick={() =>
-                confirm(
-                  "Удалить команду и приглашения? Данные Wakapi сохранятся.",
-                ) && act("delete")
-              }
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ConfirmAction
+              title="Выйти из команды?"
+              description="Доступ к новым запросам закроется. Скачанные CSV останутся у получателя."
+              confirmLabel="Выйти"
+              onConfirm={() => act("remove", user)}
             >
-              Удалить команду
-            </Button>
-          )}
+              Выйти из команды
+            </ConfirmAction>
+            {lead && (
+              <ConfirmAction
+                title="Удалить команду?"
+                description="Команда и приглашения будут удалены. Данные Wakapi сохранятся."
+                confirmLabel="Удалить"
+                variant="destructive"
+                onConfirm={() => act("delete")}
+              >
+                Удалить команду
+              </ConfirmAction>
+            )}
+          </div>
         </>
       )}
     </>

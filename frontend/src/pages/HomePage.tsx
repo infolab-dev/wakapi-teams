@@ -2,9 +2,16 @@ import { lazy, Suspense } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "react-router";
 import { NameForm } from "../components/NameForm";
-import { Alert, Card } from "../components/ui";
 import { refreshMe, useMe, useTeamMutation } from "../api/queries";
 import { TeamNav } from "../features/team/TeamNav";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const Report = lazy(() =>
   import("../features/report/Report").then((module) => ({
@@ -26,7 +33,7 @@ export function HomePage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[30px] tracking-[-0.04em] max-[600px]:text-[25px]">
+        <h1 className="text-3xl font-medium tracking-tight max-[600px]:text-2xl">
           Команды
         </h1>
         <NameForm
@@ -52,19 +59,23 @@ export function HomePage() {
           }}
         />
       </div>
-      {create.error && <Alert>{create.error.message}</Alert>}
+      {create.error && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{create.error.message}</AlertDescription>
+        </Alert>
+      )}
       {me.data.admin && <TeamNav teams={me.data.teams} current={0} overview />}
-      <Card>
-        <h2 className="text-[20px]">
-          {me.data.admin ? "Все данные" : "Мои данные"}
-        </h2>
-        <p className="text-muted">
-          {me.data.admin
-            ? "Администратор видит всех пользователей Wakapi, все проекты и их статистику."
-            : "Пока нет команды, видна только ваша активность. Создайте команду, чтобы стать её руководителем и пригласить коллег по логину Wakapi."}
-        </p>
+      <Card className="my-5">
+        <CardHeader>
+          <CardTitle>{me.data.admin ? "Все данные" : "Мои данные"}</CardTitle>
+          <CardDescription>
+            {me.data.admin
+              ? "Администратор видит всех пользователей Wakapi, все проекты и их статистику."
+              : "Пока нет команды, видна только ваша активность. Создайте команду, чтобы стать её руководителем и пригласить коллег по логину Wakapi."}
+          </CardDescription>
+        </CardHeader>
       </Card>
-      <Suspense fallback={<p>Загрузка…</p>}>
+      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
         <Report team={0} own={me.data.admin} />
       </Suspense>
     </>
