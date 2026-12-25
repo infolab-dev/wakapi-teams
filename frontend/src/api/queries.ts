@@ -2,8 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import { keys } from "./keys";
 import {
-  gitChoicesSchema,
-  gitStatsSchema,
   integrationSchema,
   meSchema,
   reportSchema,
@@ -39,26 +37,6 @@ export function useReport(
     queryKey: keys.report(team, days, period || "", ending || ""),
     queryFn: () => api("report?" + params, undefined, reportSchema),
     enabled: team > 0,
-  });
-}
-
-export function useGitSources(team: number) {
-  return useQuery({
-    queryKey: keys.gitSources(team),
-    queryFn: () => api("git?list=1&team=" + team, undefined, gitChoicesSchema),
-  });
-}
-
-export function useGitStats(team: number, days: ReportDays, source: string) {
-  const params = new URLSearchParams({
-    team: String(team),
-    days: String(days),
-    source,
-  });
-  return useQuery({
-    queryKey: keys.git(team, days, source),
-    queryFn: () => api("git?" + params, undefined, gitStatsSchema),
-    enabled: false,
   });
 }
 

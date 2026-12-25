@@ -90,16 +90,6 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/activity'}
         '401': {description: Invalid or expired team token}
-  /api/git:
-    get:
-      parameters:
-        - {$ref: '#/components/parameters/team'}
-        - {name: list, in: query, schema: {type: integer, const: 1}}
-        - {name: source, in: query, schema: {type: string, default: default}}
-        - {name: days, in: query, description: Required unless listing sources, schema: {type: integer, minimum: 1, maximum: 90}}
-      responses:
-        '200': {description: Available sources or a Git summary}
-        '403': {description: Owner access required}
   /api/team:
     post:
       requestBody:

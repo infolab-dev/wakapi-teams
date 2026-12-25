@@ -78,24 +78,6 @@ func TestIsolation(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	a.cfg.GitSources = `[{"id":"demo","team":1,"provider":"gitlab","repo":"demo/api","instance":"https://lab.invalid","token":"not-for-browser"}]`
-	for _, tc := range []struct {
-		actor, path string
-		code        int
-		visible     bool
-	}{
-		{"one", "team=1&list=1", 200, true},
-		{"viewer", "team=1&list=1", 403, false},
-		{"two", "team=2&list=1", 200, false},
-		{"one", "team=2&list=1", 403, false},
-		{"two", "team=2&source=demo&days=7", 404, false},
-	} {
-		rec := httptest.NewRecorder()
-		a.gitReport(rec, httptest.NewRequest("GET", "/api/git?"+tc.path, nil), tc.actor)
-		if rec.Code != tc.code || strings.Contains(rec.Body.String(), "not-for-browser") || strings.Contains(rec.Body.String(), "demo/api") != tc.visible {
-			t.Fatal("bad repository access", tc)
-		}
-	}
 	report := func(actor string, id int) (int, []analytics.Activity) {
 		r := httptest.NewRequest("GET", fmt.Sprintf("/api/report?days=7&team=%d", id), nil)
 		w := httptest.NewRecorder()

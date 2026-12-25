@@ -68,9 +68,6 @@ export async function mockApi(page: Page, signedIn = true) {
         },
       });
     }
-    if (url.pathname === "/api/git") {
-      return route.fulfill({ json: [] });
-    }
     if (url.pathname === "/api/login") {
       return route.fulfill({ json: true });
     }

@@ -203,22 +203,6 @@ func (q *Queries) InviteMember(ctx context.Context, arg InviteMemberParams) (int
 	return result.RowsAffected(), nil
 }
 
-const isOwner = `-- name: IsOwner :one
-SELECT EXISTS (SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2)
-`
-
-type IsOwnerParams struct {
-	ID        int32
-	OwnerName string
-}
-
-func (q *Queries) IsOwner(ctx context.Context, arg IsOwnerParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isOwner, arg.ID, arg.OwnerName)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
 const issueToken = `-- name: IssueToken :execrows
 INSERT INTO integrations(team,digest,expires) SELECT id,$3,now()+interval '30 days' FROM teams WHERE id=$1 AND owner_name=$2
  ON CONFLICT(team) DO UPDATE SET digest=excluded.digest,expires=excluded.expires

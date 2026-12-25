@@ -11,13 +11,11 @@ import (
 var ErrDatabase = errors.New("database configuration")
 
 type Config struct {
-	Database         string `env:"DATABASE_URL" validate:"required"`
-	Source           string `env:"SOURCE_URL" validate:"required"`
-	Public           string `env:"PUBLIC_URL" validate:"required"`
-	Wakapi           string `env:"WAKAPI_URL" validate:"required"`
-	Owner            string `env:"OWNER" validate:"required"`
-	GitSources       string `env:"GIT_SOURCES"`
-	PublicRepository string `env:"PUBLIC_REPOSITORY"`
+	Database string `env:"DATABASE_URL" validate:"required"`
+	Source   string `env:"SOURCE_URL" validate:"required"`
+	Public   string `env:"PUBLIC_URL" validate:"required"`
+	Wakapi   string `env:"WAKAPI_URL" validate:"required"`
+	Owner    string `env:"OWNER" validate:"required"`
 }
 
 func Load() (Config, error) {

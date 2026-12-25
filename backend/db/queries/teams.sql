@@ -4,8 +4,6 @@ SELECT username FROM sessions WHERE digest=$1 AND expires>now();
 INSERT INTO sessions (digest, username, expires) VALUES ($1,$2,now()+interval '12 hours');
 -- name: EndSession :exec
 DELETE FROM sessions WHERE digest=$1;
--- name: IsOwner :one
-SELECT EXISTS (SELECT 1 FROM teams WHERE id=$1 AND owner_name=$2);
 -- name: MemberRole :one
 SELECT role FROM members WHERE team=$1 AND username=$2 AND joined IS NOT NULL;
 -- name: IntegrationOwner :one

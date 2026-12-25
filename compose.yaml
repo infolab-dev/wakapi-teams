@@ -46,8 +46,6 @@ services:
     environment:
       <<: *database
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
-      PUBLIC_REPOSITORY: ${PUBLIC_REPOSITORY:-}
-      GIT_SOURCES: ${GIT_SOURCES:-[]}
       OWNER: ${OWNER:?required}
       WAKAPI_URL: ${WAKAPI_URL:?required}
       PUBLIC_URL: ${PUBLIC_URL:?required}

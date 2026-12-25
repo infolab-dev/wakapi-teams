@@ -7,7 +7,4 @@ export const keys = {
     period = "",
     ending = "",
   ) => ["report", team, days, period, ending] as const,
-  gitSources: (team: number) => ["git-sources", team] as const,
-  git: (team: number, days: number, source: string) =>
-    ["git", team, days, source] as const,
 };

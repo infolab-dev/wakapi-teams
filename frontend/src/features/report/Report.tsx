@@ -4,7 +4,6 @@ import { keys } from "../../api/keys";
 import type { Price, SavedReport } from "../../api/types";
 import { Alert, Button, Card, Select } from "../../components/ui";
 import { Usage } from "../ai/Usage";
-import { Git } from "../git/Git";
 import { Prices } from "../prices/Prices";
 import { SavedReports } from "../saved-reports/SavedReports";
 import { useReport } from "../../api/queries";
@@ -114,7 +113,6 @@ export function Report({
           </Button>
         </nav>
       </div>
-      {owner && <Git key={days} team={team} days={days} />}
       <SavedReports
         team={team}
         items={views}

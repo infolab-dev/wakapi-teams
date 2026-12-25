@@ -12,7 +12,6 @@ and [the architecture guide](docs/architecture.ru.md) before changing the design
 - `backend/internal/teams` applies membership and consent changes.
 - `backend/internal/analytics` calculates reports. Keep time windows, consent boundaries and
   project filters consistent across interactive and scheduled reports.
-- `backend/internal/git` contains provider adapters. Use mocked responses for provider tests.
 - `backend/internal/jobs` runs periodic work. Make jobs safe to retry and test repeated execution.
 - `frontend/` contains the Vite, React and TypeScript sources and `frontend/package.json`. Edit sources directly.
   The build generates `frontend/dist/` and the root `teams` binary. Keep both out of commits.
@@ -30,8 +29,6 @@ and [the architecture guide](docs/architecture.ru.md) before changing the design
   `backend/internal/store/` with their source. Use parameterized queries with pgx.
 - Check team membership, role and consent on the server. Test denied requests, access
   across teams and revocation. Preserve same-origin checks and secure session cookies.
-- Resolve Git destinations from operator configuration. Verify ownership before cache
-  access. Keep cached summaries isolated by team, source, credentials and period.
 - Use synthetic fixtures. Keep credentials, cookies, private repository names, real
   activity, personal paths and deployment details out of commits, logs and screenshots.
   Document new settings with placeholders in `.env.example`.

@@ -66,7 +66,6 @@ try {
           to: "2026-12-20T10:00:00Z",
         },
       });
-    if (url.pathname === "/api/git") return route.fulfill({ json: [] });
     const relative =
       url.pathname === "/" ? "index.html" : url.pathname.replace(/^\//, "");
     const file = path.join("frontend", "dist", relative);

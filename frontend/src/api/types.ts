@@ -86,23 +86,3 @@ export type Report = {
   users: string[];
   rows: Activity[];
 };
-
-export type GitChoice = {
-  ID: string;
-  Provider: string;
-  Repo: string;
-  Host: string;
-};
-
-export type GitStats = {
-  Repo: string;
-  Commits: number;
-  Opened: number;
-  Merged: number;
-  MergeSample: number;
-  Reviewed: number;
-  Sample: number;
-  MeanMergeHours: number;
-  MeanReviewHours: number;
-  Truncated: boolean;
-};

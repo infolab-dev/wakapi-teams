@@ -20,7 +20,6 @@ type Querier interface {
 	EndSession(ctx context.Context, digest []byte) error
 	IntegrationOwner(ctx context.Context, arg IntegrationOwnerParams) (string, error)
 	InviteMember(ctx context.Context, arg InviteMemberParams) (int64, error)
-	IsOwner(ctx context.Context, arg IsOwnerParams) (bool, error)
 	IssueToken(ctx context.Context, arg IssueTokenParams) (int64, error)
 	LogAction(ctx context.Context, arg LogActionParams) error
 	MemberRole(ctx context.Context, arg MemberRoleParams) (string, error)

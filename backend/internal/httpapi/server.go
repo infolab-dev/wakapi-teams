@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
-	"github.com/infolab-dev/wakapi-teams/backend/internal/git"
 	"github.com/infolab-dev/wakapi-teams/backend/internal/response"
 	"github.com/infolab-dev/wakapi-teams/backend/internal/store"
 	"go.opentelemetry.io/otel"
@@ -28,7 +27,6 @@ import (
 )
 
 type app struct {
-	cache      *git.Cache
 	db, source *pgxpool.Pool
 	cfg        config.Config
 	version    string
@@ -140,7 +138,6 @@ func (a *app) routes() http.Handler {
 	public.POST("/login", gin.WrapF(a.login))
 	private := public.Group("", a.authenticate)
 	private.GET("/me", member(a.me))
-	private.GET("/git", member(a.gitReport))
 	private.GET("/report", member(a.report))
 	private.POST("/logout", func(c *gin.Context) {
 		e := store.New(a.db).EndSession(c.Request.Context(), c.MustGet("digest").([]byte))
@@ -195,12 +192,7 @@ func spa(c *gin.Context) {
 }
 func Serve(ctx context.Context, c config.Config, db, src *pgxpool.Pool, version string) error {
 	gin.SetMode(gin.ReleaseMode)
-	cache, err := git.NewCache()
-	if err != nil {
-		return errors.New("cache initialization failed")
-	}
-	defer cache.Close()
-	a := app{cache: cache, db: db, source: src, cfg: c, version: version}
+	a := app{db: db, source: src, cfg: c, version: version}
 
 	server := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)

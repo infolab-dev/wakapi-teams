@@ -89,28 +89,6 @@ export const reportSchema = z.object({
   rows: z.array(activitySchema),
 });
 
-export const gitChoiceSchema = z.object({
-  ID: z.string(),
-  Provider: z.string(),
-  Repo: z.string(),
-  Host: z.string(),
-});
-
-export const gitChoicesSchema = z.array(gitChoiceSchema);
-
-export const gitStatsSchema = z.object({
-  Repo: z.string(),
-  Commits: z.number(),
-  Opened: z.number(),
-  Merged: z.number(),
-  MergeSample: z.number(),
-  Reviewed: z.number(),
-  Sample: z.number(),
-  MeanMergeHours: z.number(),
-  MeanReviewHours: z.number(),
-  Truncated: z.boolean(),
-});
-
 export const integrationSchema = z.object({
   token: z.string(),
 });

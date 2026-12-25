@@ -40,23 +40,6 @@ try {
     await page.getByText("Использование ИИ", { exact: true }).waitFor();
     console.log("AI models", await page.locator("tbody tr").count());
     assert.ok(await page.locator("tbody tr").count());
-    if (process.env.TEAMS_VERIFY_GIT === "1") {
-      await page.locator("details.git summary").click();
-      const option = page.getByLabel("Репозиторий Git");
-      await option.selectOption("default");
-      assert.match(
-        await option.locator("option:checked").textContent(),
-        new RegExp(
-          (process.env.TEAMS_GIT_REPO || "owner/repo").replace("/", "\\/") + " ",
-        ),
-      );
-      await button("Запросить данные Git").click();
-      await page.locator("details.git section h2").waitFor();
-      console.log(
-        "GitHub",
-        await page.locator("details.git section .grid").first().innerText(),
-      );
-    }
     const dl = page.waitForEvent("download");
     await button("↓ CSV").click();
     const file = await dl;
