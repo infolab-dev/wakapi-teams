@@ -120,8 +120,44 @@ func TestIsolation(t *testing.T) {
 	if code != 200 || !seen["member"] || !seen["one"] || seen["two"] {
 		t.Fatal("lead scope", code, seen)
 	}
+	for _, x := range rows {
+		if x.User == "member" && x.Project == "hidden" {
+			t.Fatal("lead saw a hidden project")
+		}
+	}
 	if code, rows = report("one", 2); code != 200 || len(rows) == 0 {
 		t.Fatal("admin cross-team", code)
+	}
+	code, rows = report("one", 0)
+	seen = map[string]bool{}
+	hidden := false
+	for _, x := range rows {
+		seen[x.User] = true
+		if x.User == "member" && x.Project == "hidden" {
+			hidden = true
+		}
+	}
+	if code != 200 || !seen["member"] || !seen["one"] || !seen["two"] || !seen["lead"] || !hidden {
+		t.Fatal("admin overview", code, seen, hidden)
+	}
+	code, rows = report("member", 0)
+	for _, x := range rows {
+		if x.User != "member" {
+			t.Fatal("personal report leaked", x.User)
+		}
+	}
+	if code != 200 || len(rows) == 0 {
+		t.Fatal("personal report", code)
+	}
+	code, rows = report("one", 1)
+	hidden = false
+	for _, x := range rows {
+		if x.User == "member" && x.Project == "hidden" {
+			hidden = true
+		}
+	}
+	if code != 200 || !hidden {
+		t.Fatal("admin team projects", code, hidden)
 	}
 	for _, body := range []string{`{"action":"delete","team":1}`, `{"action":"invite","team":1,"value":"stranger","role":"lead"}`, `{"action":"remove","team":1,"value":"one"}`} {
 		w := httptest.NewRecorder()

@@ -73,7 +73,11 @@ export function TeamPage() {
         />
       </div>
       {error && <Alert>{error}</Alert>}
-      <TeamNav teams={me.data.teams} current={team.id} />
+      <TeamNav
+        teams={me.data.teams}
+        current={team.id}
+        overview={me.data.admin}
+      />
       {!team.joined ? (
         <section className="my-5 rounded-[17px] border border-line bg-white p-6">
           <h2 className="text-[20px]">Приглашение от {team.owner}</h2>

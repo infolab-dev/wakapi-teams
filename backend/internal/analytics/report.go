@@ -77,6 +77,27 @@ ordered AS (
  count(*) filter (where ai_input_tokens>0 or ai_output_tokens>0 or ai_cached_input_tokens>0)
  FROM intervals GROUP BY 1,2,3,4,5,6,9 ORDER BY 2,1 LIMIT 50001`
 
+const adminSQL = `
+WITH ordered AS (
+ SELECT user_id, time, project,editor,language,category,ai_model,ai_input_tokens,ai_output_tokens,ai_cached_input_tokens,ai_line_changes,human_line_changes,
+ lead(time) over(partition by user_id order by time,id) AS following
+ FROM teams_stats.events
+ WHERE time >= $1 AND time < $2
+), intervals AS (
+ SELECT *, (time + interval '7 hours')::date AS local_day,
+ CASE WHEN following - time <= interval '120 seconds' THEN
+ extract(epoch from least(following,date_trunc('day',time+interval '7 hours')+interval '17 hours')-time) ELSE 0 END AS duration
+ FROM ordered)
+ SELECT user_id,local_day::text,coalesce(nullif(project,''),'Без проекта'),
+ coalesce(nullif(editor,''),'Не указан'),coalesce(nullif(language,''),'Не указан'),
+ coalesce(category,''),round(sum(duration))::bigint,count(*),
+ coalesce(ai_model,''),
+ coalesce(sum(ai_input_tokens),0)::bigint,coalesce(sum(ai_output_tokens),0)::bigint,
+ coalesce(sum(ai_cached_input_tokens),0)::bigint,
+ coalesce(sum(abs(ai_line_changes::numeric)),0)::bigint,coalesce(sum(abs(human_line_changes::numeric)),0)::bigint,
+ count(*) filter (where ai_input_tokens>0 or ai_output_tokens>0 or ai_cached_input_tokens>0)
+ FROM intervals GROUP BY 1,2,3,4,5,6,9 ORDER BY 2,1 LIMIT 50001`
+
 func (a Service) Build(ctx context.Context, user string, q Query) (Result, error) {
 	if q.Team < 0 || q.Team > 2147483647 || q.Days < 1 || q.Days > 90 {
 		return Result{}, Fault{400}
@@ -110,6 +131,9 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 	names := []string{}
 	scopes := []string{}
 	since := []time.Time{}
+	if q.Team == 0 && q.Admin {
+		return a.collect(ctx, adminSQL, start, end, nil, nil)
+	}
 	if q.Team == 0 {
 		names = append(names, user)
 		scopes = append(scopes, "*")
@@ -127,11 +151,15 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 				return Result{}, Fault{503}
 			}
 			joined := member.Since.Time
-			if joined.Before(start) {
+			scope := member.Projects
+			if q.Admin || joined.Before(start) {
 				joined = start
 			}
+			if q.Admin {
+				scope = "*"
+			}
 			names = append(names, member.Username)
-			scopes = append(scopes, member.Projects)
+			scopes = append(scopes, scope)
 			since = append(since, joined.UTC())
 		}
 		if len(names) == 0 && !q.Admin {
@@ -141,24 +169,42 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 			}
 		}
 	}
-	events, e := a.Source.Query(ctx, activitySQL, names, since, start, end, scopes)
+	return a.collect(ctx, activitySQL, start, end, []any{names, since, start, end, scopes}, names)
+}
+
+func (a Service) collect(ctx context.Context, sql string, start, end time.Time, args []any, names []string) (Result, error) {
+	if args == nil {
+		args = []any{start, end}
+	}
+	events, e := a.Source.Query(ctx, sql, args...)
 	if e != nil {
 		return Result{}, Fault{502}
 	}
 	defer events.Close()
 	list := []Activity{}
+	seen := map[string]bool{}
+	for _, name := range names {
+		seen[name] = true
+	}
 	for events.Next() {
 		var x Activity
 		if events.Scan(&x.User, &x.Day, &x.Project, &x.Editor, &x.Language, &x.Category, &x.Seconds, &x.Events, &x.Model, &x.InputTokens, &x.OutputTokens, &x.CachedTokens, &x.AIChanges, &x.HumanChanges, &x.TokenEvents) != nil {
 			return Result{}, Fault{502}
 		}
 		list = append(list, x)
+		if names == nil && !seen[x.User] {
+			seen[x.User] = true
+			names = append(names, x.User)
+		}
 	}
 	if events.Err() != nil {
 		return Result{}, Fault{502}
 	}
 	if len(list) > 50000 {
 		return Result{}, Fault{413}
+	}
+	if names == nil {
+		names = []string{}
 	}
 	return Result{From: start, To: end, Users: names, Rows: list}, nil
 }

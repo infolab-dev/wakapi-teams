@@ -11,6 +11,34 @@ test("shows the login form for a guest", async ({ page }) => {
   await expect(page.getByLabel("API-ключ Wakapi")).toBeVisible();
 });
 
+test("shows every user on the administrator overview", async ({ page }) => {
+  await mockApi(page, true, true);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Обзор установки" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Все данные" })).toBeVisible();
+  await expect(page.getByLabel("Участник")).toBeVisible();
+  await expect(page.getByLabel("Участник")).toContainText("mira");
+  await expect(
+    page.locator("span.break-words").filter({ hasText: "mira" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("span.break-words").filter({ hasText: "Orbit" }),
+  ).toBeVisible();
+});
+
+test("keeps the administrator overview usable on a mobile viewport", async ({
+  page,
+}) => {
+  await mockApi(page, true, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Обзор установки" })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - innerWidth,
+  );
+  expect(overflow).toBe(0);
+});
+
 test("renders the synthetic team dashboard", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");

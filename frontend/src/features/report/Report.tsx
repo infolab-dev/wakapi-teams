@@ -48,7 +48,11 @@ export function Report({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="my-2 text-[20px] tracking-[-0.04em]">
-          {own ? "Обзор команды" : "Моя активность"}
+          {team === 0 && own
+            ? "Обзор установки"
+            : own
+              ? "Обзор команды"
+              : "Моя активность"}
         </h2>
         <nav className="my-3 flex max-w-full flex-wrap gap-3 max-[780px]:gap-1.5">
           <Select
@@ -72,7 +76,7 @@ export function Report({
               value={person}
               onChange={(event) => update({ person: event.target.value })}
             >
-              <option value="">Все участники</option>
+              <option value="">{team === 0 ? "Все пользователи" : "Все участники"}</option>
               {person && !current.data?.users?.includes(person) && (
                 <option value={person}>{person}</option>
               )}
@@ -108,21 +112,23 @@ export function Report({
           </Button>
         </nav>
       </div>
-      <SavedReports
-        team={team}
-        items={views}
-        person={person}
-        project={project}
-        days={days}
-        total={current.data ? sum(rows) : null}
-        onApply={(view) =>
-          update({
-            days: String(parseDays(view.days)),
-            person: view.person,
-            project: view.project,
-          })
-        }
-      />
+      {team > 0 && (
+        <SavedReports
+          team={team}
+          items={views}
+          person={person}
+          project={project}
+          days={days}
+          total={current.data ? sum(rows) : null}
+          onApply={(view) =>
+            update({
+              days: String(parseDays(view.days)),
+              person: view.person,
+              project: view.project,
+            })
+          }
+        />
+      )}
       {current.isPending ? (
         <p>Загрузка…</p>
       ) : current.error ? (

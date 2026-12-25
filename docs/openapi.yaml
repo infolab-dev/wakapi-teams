@@ -10,7 +10,7 @@ components:
     session: {type: apiKey, in: cookie, name: __Host-teams}
     reportToken: {type: http, scheme: bearer}
   parameters:
-    team: {in: query, name: team, schema: {type: integer, minimum: 0}, description: Omit or send 0 for the caller's own activity}
+    team: {in: query, name: team, schema: {type: integer, minimum: 0}, description: Omit or send 0 for the caller's own activity. An administrator receives every user and project.}
     days: {in: query, name: days, required: true, schema: {type: integer, minimum: 1, maximum: 90}}
     period: {in: query, name: period, schema: {type: string, enum: [previous]}}
     ending: {in: query, name: ending, schema: {type: string, format: date}}

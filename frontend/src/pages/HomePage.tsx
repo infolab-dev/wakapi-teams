@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from "react-router";
 import { NameForm } from "../components/NameForm";
 import { Alert, Card } from "../components/ui";
 import { refreshMe, useMe, useTeamMutation } from "../api/queries";
+import { TeamNav } from "../features/team/TeamNav";
 
 const Report = lazy(() =>
   import("../features/report/Report").then((module) => ({
@@ -18,7 +19,7 @@ export function HomePage() {
   const create = useTeamMutation();
 
   if (!me.data) return null;
-  if (me.data.teams[0]) {
+  if (!me.data.admin && me.data.teams[0]) {
     return <Navigate to={"/teams/" + me.data.teams[0].id} replace />;
   }
 
@@ -52,15 +53,19 @@ export function HomePage() {
         />
       </div>
       {create.error && <Alert>{create.error.message}</Alert>}
+      {me.data.admin && <TeamNav teams={me.data.teams} current={0} overview />}
       <Card>
-        <h2 className="text-[20px]">Мои данные</h2>
+        <h2 className="text-[20px]">
+          {me.data.admin ? "Все данные" : "Мои данные"}
+        </h2>
         <p className="text-muted">
-          Пока нет команды, видна только ваша активность. Создайте команду,
-          чтобы стать её руководителем и пригласить коллег по логину Wakapi.
+          {me.data.admin
+            ? "Администратор видит всех пользователей Wakapi, все проекты и их статистику."
+            : "Пока нет команды, видна только ваша активность. Создайте команду, чтобы стать её руководителем и пригласить коллег по логину Wakapi."}
         </p>
       </Card>
       <Suspense fallback={<p>Загрузка…</p>}>
-        <Report team={0} own={false} />
+        <Report team={0} own={me.data.admin} />
       </Suspense>
     </>
   );

@@ -22,7 +22,7 @@ export const rows = [4, 6, 3, 8, 5, 2, 7].flatMap((hours, i) =>
   })),
 );
 
-export async function mockApi(page: Page, signedIn = true) {
+export async function mockApi(page: Page, signedIn = true, admin = false) {
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/api/me") {
@@ -35,7 +35,7 @@ export async function mockApi(page: Page, signedIn = true) {
       return route.fulfill({
         json: {
           user: "alex",
-          admin: false,
+          admin,
           teams: [
             {
               id: 1,
