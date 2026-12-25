@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppLayout } from "./components/AppLayout";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Loading, RequireAuth } from "./components/RequireAuth";
+import { RequireAdmin } from "./components/RequireAdmin";
 import { LoginPage } from "./pages/LoginPage";
 
 const HomePage = lazy(() =>
@@ -10,6 +11,19 @@ const HomePage = lazy(() =>
 );
 const TeamPage = lazy(() =>
   import("./pages/TeamPage").then((module) => ({ default: module.TeamPage })),
+);
+const DevelopersPage = lazy(() =>
+  import("./pages/DevelopersPage").then((module) => ({
+    default: module.DevelopersPage,
+  })),
+);
+const AIPage = lazy(() =>
+  import("./pages/AIPage").then((module) => ({ default: module.AIPage })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((module) => ({
+    default: module.SettingsPage,
+  })),
 );
 
 export function App() {
@@ -22,6 +36,11 @@ export function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/teams/:teamId" element={<TeamPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="/developers" element={<DevelopersPage />} />
+                <Route path="/ai" element={<AIPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

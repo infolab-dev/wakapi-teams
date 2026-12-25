@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -57,10 +58,18 @@ func (a *app) session(r *http.Request) (string, []byte, error) {
 	user, e := store.New(a.db).SessionUser(r.Context(), d)
 	return user, d, e
 }
+func (a *app) isAdmin(ctx context.Context, user string) bool {
+	if user == a.cfg.Owner {
+		return true
+	}
+	ok, err := store.New(a.db).IsAdmin(ctx, user)
+	return err == nil && ok
+}
 func (a *app) me(w http.ResponseWriter, r *http.Request, user string) {
-	teamsJSON, e := store.New(a.db).ProfileTeams(r.Context(), store.ProfileTeamsParams{Username: user, Admin: user == a.cfg.Owner})
+	admin := a.isAdmin(r.Context(), user)
+	teamsJSON, e := store.New(a.db).ProfileTeams(r.Context(), store.ProfileTeamsParams{Username: user, Admin: admin})
 	if e == nil {
-		send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teamsJSON), "admin": user == a.cfg.Owner})
+		send(w, 200, map[string]any{"user": user, "teams": json.RawMessage(teamsJSON), "admin": admin, "owner": user == a.cfg.Owner})
 		return
 	}
 	problem(w, 503)
@@ -77,7 +86,7 @@ func (a *app) change(w http.ResponseWriter, r *http.Request, u string) {
 		problem(w, 400)
 		return
 	}
-	switch err := teams.Apply(r.Context(), a.db, a.cfg.Owner, u, c); {
+	switch err := teams.Apply(r.Context(), a.db, a.isAdmin(r.Context(), u), u, c); {
 	case err == nil:
 		send(w, 200, true)
 	case errors.Is(err, teams.ErrDenied):

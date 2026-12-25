@@ -51,7 +51,15 @@ export const meSchema = z.object({
   user: z.string(),
   teams: z.array(teamSchema),
   admin: z.boolean(),
+  owner: z.boolean(),
 });
+
+export const adminsSchema = z.array(
+  z.object({
+    username: z.string(),
+    owner: z.boolean(),
+  }),
+);
 
 export const activitySchema = z.object({
   User: z.string(),

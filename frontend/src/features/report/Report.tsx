@@ -25,17 +25,21 @@ export function Report({
   team,
   own,
   views,
+  scope,
+  title,
 }: {
   team: number;
   own: boolean;
   views?: SavedReport[] | null;
+  scope?: "all";
+  title?: string;
 }) {
   const [params, setParams] = useSearchParams();
   const days = parseDays(params.get("days"));
   const person = params.get("person") || "";
   const project = params.get("project") || "";
-  const current = useReport(team, days);
-  const previous = useReport(team, days, "previous");
+  const current = useReport(team, days, undefined, undefined, scope);
+  const previous = useReport(team, days, "previous", undefined, scope);
   const client = useQueryClient();
   const list = current.data?.rows || [];
   const rows = filterRows(list, person, project);
@@ -57,11 +61,12 @@ export function Report({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-medium tracking-tight">
-          {team === 0 && own
-            ? "Обзор установки"
-            : own
-              ? "Обзор команды"
-              : "Моя активность"}
+          {title ||
+            (scope === "all"
+              ? "Разработчики"
+              : own
+                ? "Обзор команды"
+                : "Моя статистика")}
         </h2>
         <nav className="flex max-w-full flex-wrap gap-2">
           <FilterSelect
@@ -86,7 +91,7 @@ export function Report({
               className="min-w-[160px]"
             >
               <FilterOption value="">
-                {team === 0 ? "Все пользователи" : "Все участники"}
+                {scope === "all" ? "Все пользователи" : "Все участники"}
               </FilterOption>
               {person && !current.data?.users?.includes(person) && (
                 <FilterOption value={person}>{person}</FilterOption>

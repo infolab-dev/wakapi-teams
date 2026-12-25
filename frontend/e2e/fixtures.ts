@@ -36,6 +36,7 @@ export async function mockApi(page: Page, signedIn = true, admin = false) {
         json: {
           user: "alex",
           admin,
+          owner: admin,
           teams: [
             {
               id: 1,
@@ -67,7 +68,21 @@ export async function mockApi(page: Page, signedIn = true, admin = false) {
         },
       });
     }
-    if (url.pathname === "/api/login") {
+    if (url.pathname === "/api/admins") {
+      if (!admin) {
+        return route.fulfill({
+          status: 403,
+          json: { error: "Forbidden" },
+        });
+      }
+      return route.fulfill({
+        json: [
+          { username: "alex", owner: true },
+          { username: "mira", owner: false },
+        ],
+      });
+    }
+    if (url.pathname === "/api/login" || url.pathname === "/api/logout") {
       return route.fulfill({ json: true });
     }
     return route.fulfill({ status: 404, json: { error: "Not Found" } });

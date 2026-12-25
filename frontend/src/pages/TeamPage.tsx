@@ -2,11 +2,9 @@ import { lazy, Suspense, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmAction } from "../components/ConfirmAction";
-import { NameForm } from "../components/NameForm";
 import { Access, History } from "../features/access/Access";
 import { Schedule } from "../features/schedule/Schedule";
 import { Members } from "../features/team/Members";
-import { TeamNav } from "../features/team/TeamNav";
 import { refreshMe, useMe, useTeamMutation } from "../api/queries";
 import { useUi } from "../store/ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -53,13 +51,7 @@ export function TeamPage() {
         team: id,
         role: lead ? inviteRole : "member",
       });
-      const updated = await refreshMe(client);
-      if (action === "create") {
-        const created = updated.teams.find(
-          (item) => item.name === value && item.owner === updated.user,
-        );
-        if (created) navigate("/teams/" + created.id);
-      }
+      await refreshMe(client);
       if (action === "invite") setInviteRole("member");
       if (action === "delete" || (action === "remove" && value === user)) {
         navigate("/");
@@ -71,27 +63,15 @@ export function TeamPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-medium tracking-tight max-[600px]:text-2xl">
-          Команды
-        </h1>
-        <NameForm
-          label="Название команды"
-          button="Создать"
-          disabled={mutation.isPending}
-          onSubmit={(value) => act("create", value, 0)}
-        />
-      </div>
+      <h1 className="mb-5 text-3xl font-medium tracking-tight max-[600px]:text-2xl">
+        {(team.organization !== "Основная" ? team.organization + " / " : "") +
+          team.name}
+      </h1>
       {error && (
-        <Alert variant="destructive" className="mt-4">
+        <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <TeamNav
-        teams={me.data.teams}
-        current={team.id}
-        overview={me.data.admin}
-      />
       {!team.joined ? (
         <Card className="my-5">
           <CardHeader>

@@ -36,6 +36,7 @@ type Query struct {
 	Ending string
 	Now    time.Time
 	Admin  bool
+	Scope  string
 }
 
 type Result struct {
@@ -102,6 +103,12 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 	if q.Team < 0 || q.Team > 2147483647 || q.Days < 1 || q.Days > 90 {
 		return Result{}, Fault{400}
 	}
+	if q.Scope != "" && q.Scope != "all" {
+		return Result{}, Fault{400}
+	}
+	if q.Scope == "all" && (!q.Admin || q.Team != 0) {
+		return Result{}, Fault{403}
+	}
 	now := q.Now
 	if now.IsZero() {
 		now = time.Now()
@@ -131,7 +138,7 @@ func (a Service) Build(ctx context.Context, user string, q Query) (Result, error
 	names := []string{}
 	scopes := []string{}
 	since := []time.Time{}
-	if q.Team == 0 && q.Admin {
+	if q.Team == 0 && q.Scope == "all" {
 		return a.collect(ctx, adminSQL, start, end, nil, nil)
 	}
 	if q.Team == 0 {

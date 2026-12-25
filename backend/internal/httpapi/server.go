@@ -99,7 +99,7 @@ func (a *app) report(w http.ResponseWriter, r *http.Request, u string) {
 	team, _ := strconv.Atoi(r.URL.Query().Get("team"))
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
 	result, err := analytics.Service{DB: a.db, Source: a.source}.Build(r.Context(), u, analytics.Query{
-		Team: team, Days: days, Period: r.URL.Query().Get("period"), Ending: r.URL.Query().Get("ending"), Admin: u == a.cfg.Owner,
+		Team: team, Days: days, Period: r.URL.Query().Get("period"), Ending: r.URL.Query().Get("ending"), Admin: a.isAdmin(r.Context(), u), Scope: r.URL.Query().Get("scope"),
 	})
 	if err != nil {
 		var fault analytics.Fault
@@ -139,6 +139,8 @@ func (a *app) routes() http.Handler {
 	private := public.Group("", a.authenticate)
 	private.GET("/me", member(a.me))
 	private.GET("/report", member(a.report))
+	private.GET("/admins", member(a.listAdmins))
+	private.POST("/admins", member(a.changeAdmin))
 	private.POST("/logout", func(c *gin.Context) {
 		e := store.New(a.db).EndSession(c.Request.Context(), c.MustGet("digest").([]byte))
 		if e != nil {

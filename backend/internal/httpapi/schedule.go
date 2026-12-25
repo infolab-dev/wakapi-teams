@@ -21,7 +21,7 @@ func (a *app) integrate(w http.ResponseWriter, r *http.Request, u string) {
 		return
 	}
 	q := store.New(a.db)
-	admin := u == a.cfg.Owner
+	admin := a.isAdmin(r.Context(), u)
 	var n int64
 	var e error
 	token := ""

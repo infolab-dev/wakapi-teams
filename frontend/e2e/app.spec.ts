@@ -11,11 +11,27 @@ test("shows the login form for a guest", async ({ page }) => {
   await expect(page.getByLabel("API-ключ Wakapi")).toBeVisible();
 });
 
-test("shows every user on the administrator overview", async ({ page }) => {
-  await mockApi(page, true, true);
+test("shows personal statistics and the team list in the sidebar", async ({
+  page,
+}) => {
+  await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Обзор установки" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Все данные" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Моя статистика" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Моя статистика" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Создать команду" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Platform" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Разработчики" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "AI" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Настройки" })).toBeVisible();
+});
+
+test("shows every user on the administrator developers page", async ({
+  page,
+}) => {
+  await mockApi(page, true, true);
+  await page.goto("/developers");
+  await expect(page.getByRole("heading", { name: "Разработчики" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Разработчики" })).toBeVisible();
   await expect(page.getByLabel("Участник")).toBeVisible();
   await expect(page.getByLabel("Участник")).toContainText("Все пользователи");
   await expect(
@@ -26,13 +42,25 @@ test("shows every user on the administrator overview", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("keeps the administrator overview usable on a mobile viewport", async ({
+test("shows installation AI analytics for an administrator", async ({
+  page,
+}) => {
+  await mockApi(page, true, true);
+  await page.goto("/ai");
+  await expect(page.getByRole("heading", { name: "AI" })).toBeVisible();
+  await expect(page.getByText("Использование ИИ", { exact: true })).toBeVisible();
+  await expect(page.getByText("Время с ИИ", { exact: true })).toBeVisible();
+});
+
+test("keeps the administrator developers page usable on a mobile viewport", async ({
   page,
 }) => {
   await mockApi(page, true, true);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Обзор установки" })).toBeVisible();
+  await page.goto("/developers");
+  await expect(page.getByRole("heading", { name: "Разработчики" })).toBeVisible();
+  await page.getByRole("button", { name: "Меню" }).click();
+  await expect(page.getByRole("link", { name: "Настройки" })).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - innerWidth,
   );
@@ -41,7 +69,7 @@ test("keeps the administrator overview usable on a mobile viewport", async ({
 
 test("renders the synthetic team dashboard", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/teams/1");
   await expect(page.getByText("Активность по дням")).toBeVisible();
   await expect(page.getByText("Использование ИИ")).toBeVisible();
   await expect(page.getByText("Оценка расходов на ИИ")).toHaveCount(0);
@@ -67,6 +95,18 @@ test("keeps the dashboard usable on a mobile viewport", async ({ page }) => {
     () => document.documentElement.scrollWidth - innerWidth,
   );
   expect(overflow).toBe(0);
+});
+
+test("shows account settings and administrator assignment", async ({
+  page,
+}) => {
+  await mockApi(page, true, true);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Настройки" })).toBeVisible();
+  await expect(page.getByText("alex").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Выйти" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Назначить" })).toBeVisible();
+  await expect(page.getByText("mira")).toBeVisible();
 });
 
 test("uses a dark color scheme", async ({ page }) => {

@@ -49,6 +49,12 @@ export type Me = {
   user: string;
   teams: Team[];
   admin: boolean;
+  owner: boolean;
+};
+
+export type AdminAccount = {
+  username: string;
+  owner: boolean;
 };
 
 export type Activity = {

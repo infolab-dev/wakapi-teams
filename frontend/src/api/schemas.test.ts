@@ -4,6 +4,7 @@ import { meSchema, reportSchema } from "./schemas";
 const me = {
   user: "alex",
   admin: false,
+  owner: false,
   teams: [
     {
       id: 1,

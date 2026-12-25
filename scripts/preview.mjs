@@ -36,6 +36,7 @@ try {
         json: {
           user: "alex",
           admin: false,
+          owner: false,
           teams: [
             {
               id: 1,

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import { keys } from "./keys";
 import {
+  adminsSchema,
   integrationSchema,
   meSchema,
   reportSchema,
@@ -27,6 +28,7 @@ export function useReport(
   days: ReportDays,
   period?: "previous",
   ending?: string,
+  scope?: "all",
 ) {
   const params = new URLSearchParams({
     team: String(team),
@@ -34,10 +36,31 @@ export function useReport(
   });
   if (period) params.set("period", period);
   if (ending) params.set("ending", ending);
+  if (scope) params.set("scope", scope);
   return useQuery({
-    queryKey: keys.report(team, days, period || "", ending || ""),
+    queryKey: keys.report(team, days, period || "", ending || "", scope || ""),
     queryFn: () => api("report?" + params, undefined, reportSchema),
     enabled: team >= 0,
+  });
+}
+
+export function useAdmins(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.admins,
+    queryFn: () => api("admins", undefined, adminsSchema),
+    enabled,
+  });
+}
+
+export function useAdminMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { action: "grant" | "revoke"; username: string }) =>
+      api("admins", vars),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: keys.admins });
+      client.invalidateQueries({ queryKey: keys.me });
+    },
   });
 }
 

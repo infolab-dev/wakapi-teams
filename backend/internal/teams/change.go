@@ -23,9 +23,8 @@ var (
 	ErrStore    = errors.New("team change store failed")
 )
 
-func Apply(ctx context.Context, pool *pgxpool.Pool, owner, user string, c Change) error {
+func Apply(ctx context.Context, pool *pgxpool.Pool, admin bool, user string, c Change) error {
 	c.Value = strings.TrimSpace(c.Value)
-	admin := user == owner
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return ErrStore

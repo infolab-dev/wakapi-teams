@@ -10,7 +10,8 @@ components:
     session: {type: apiKey, in: cookie, name: __Host-teams}
     reportToken: {type: http, scheme: bearer}
   parameters:
-    team: {in: query, name: team, schema: {type: integer, minimum: 0}, description: Omit or send 0 for the caller's own activity. An administrator receives every user and project.}
+    team: {in: query, name: team, schema: {type: integer, minimum: 0}, description: Omit or send 0 for the caller's own activity}
+    scope: {in: query, name: scope, schema: {type: string, enum: [all]}, description: Send all with team 0 for the installation-wide administrator report}
     days: {in: query, name: days, required: true, schema: {type: integer, minimum: 1, maximum: 90}}
     period: {in: query, name: period, schema: {type: string, enum: [previous]}}
     ending: {in: query, name: ending, schema: {type: string, format: date}}
@@ -67,7 +68,7 @@ paths:
   /api/me:
     get:
       responses:
-        '200': {description: User, admin flag and visible teams. An administrator sees every team.}
+        '200': {description: User, admin and owner flags, and visible teams. An administrator sees every team.}
         '401': {description: Session expired or absent}
   /api/report:
     get:
@@ -76,6 +77,7 @@ paths:
         - {$ref: '#/components/parameters/days'}
         - {$ref: '#/components/parameters/period'}
         - {$ref: '#/components/parameters/ending'}
+        - {$ref: '#/components/parameters/scope'}
       responses:
         '200': {$ref: '#/components/responses/activity'}
         '403': {description: No access}
@@ -123,6 +125,26 @@ paths:
                 days: {enum: [0, 1, 7]}
       responses:
         '200': {description: Token returned only on issue}
+  /api/admins:
+    get:
+      responses:
+        '200': {description: Installation administrators. The owner cannot be removed.}
+        '403': {description: Administrator role required}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, username]
+              properties:
+                action: {enum: [grant, revoke]}
+                username: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/success'}
+        '403': {description: Administrator role required}
+        '409': {description: The owner cannot be revoked}
   /api/dashboard:
     post:
       requestBody:

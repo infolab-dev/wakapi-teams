@@ -31,18 +31,19 @@ try {
   const name = "QA-" + randomUUID().slice(0, 10);
   const button = (n) => page.getByRole("button", { name: n, exact: true });
   await page.goto(origin);
-  await page.getByRole("button", { name: "API-ключ", exact: true }).click();
+  await page.getByRole("tab", { name: "API-ключ", exact: true }).click();
   await page.getByLabel("API-ключ Wakapi").fill(key);
   await button("Войти").click();
+  await page.getByRole("button", { name: "Создать команду", exact: true }).click();
   await page.getByLabel("Название команды").fill(name);
   await button("Создать").click();
-  await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name, exact: true }).waitFor();
   try {
     await page.getByText("Использование ИИ", { exact: true }).waitFor();
     console.log("AI models", await page.locator("tbody tr").count());
     assert.ok(await page.locator("tbody tr").count());
     const dl = page.waitForEvent("download");
-    await button("↓ CSV").click();
+    await button("CSV").click();
     const file = await dl;
     console.log(
       "CSV",
@@ -60,9 +61,10 @@ try {
     }
     assert.deepEqual(errors, []);
   } finally {
-    page.once("dialog", (d) => d.accept());
     await button("Удалить команду").click();
-    await button(name).waitFor({ state: "hidden" });
+    await button("Удалить").click();
+    await page.getByRole("link", { name, exact: true }).waitFor({ state: "hidden" });
+    await page.getByRole("link", { name: "Настройки", exact: true }).click();
     await button("Выйти").click();
     await button("Войти").waitFor();
   }

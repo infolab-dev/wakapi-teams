@@ -1,10 +1,12 @@
 export const keys = {
   me: ["me"] as const,
+  admins: ["admins"] as const,
   reports: (team: number) => ["report", team] as const,
   report: (
     team: number,
     days: number,
     period = "",
     ending = "",
-  ) => ["report", team, days, period, ending] as const,
+    scope = "",
+  ) => ["report", team, days, period, ending, scope] as const,
 };

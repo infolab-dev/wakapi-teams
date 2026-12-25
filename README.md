@@ -14,7 +14,7 @@ Wakapi Teams is an independent companion to [Wakapi](https://github.com/muety/wa
 <a id="features"></a>
 ## 🚀 Features
 
-- **Roles.** The administrator sees every Wakapi user, project and statistic. Any user can create a team and become its lead. Leads see every member's shared projects. Members see only their own activity.
+- **Roles.** The administrator sees every Wakapi user, project and statistic, and can appoint other administrators. Any user can create a team and become its lead. Leads see every member's shared projects. Members see only their own activity.
 - **Team activity.** Compare periods, filter by person or project and explore languages, editors and daily activity.
 - **AI analytics.** Review model usage, token coverage and line changes.
 - **Reports.** Save personal filters and goals, download CSV or read scheduled summaries inside Teams.

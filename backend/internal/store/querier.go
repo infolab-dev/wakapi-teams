@@ -17,9 +17,12 @@ type Querier interface {
 	DeleteTeam(ctx context.Context, arg DeleteTeamParams) (int64, error)
 	EditionAllowed(ctx context.Context, arg EditionAllowedParams) (bool, error)
 	EndSession(ctx context.Context, digest []byte) error
+	GrantAdmin(ctx context.Context, arg GrantAdminParams) (int64, error)
 	IntegrationOwner(ctx context.Context, arg IntegrationOwnerParams) (string, error)
 	InviteMember(ctx context.Context, arg InviteMemberParams) (int64, error)
+	IsAdmin(ctx context.Context, username string) (bool, error)
 	IssueToken(ctx context.Context, arg IssueTokenParams) (int64, error)
+	ListAdmins(ctx context.Context) ([]string, error)
 	LogAction(ctx context.Context, arg LogActionParams) error
 	MemberRole(ctx context.Context, arg MemberRoleParams) (string, error)
 	ProfileTeams(ctx context.Context, arg ProfileTeamsParams) (string, error)
@@ -28,6 +31,7 @@ type Querier interface {
 	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
 	RemoveOldAudit(ctx context.Context) error
 	RemoveOldEditions(ctx context.Context) error
+	RevokeAdmin(ctx context.Context, username string) (int64, error)
 	RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error)
 	SaveSavedReport(ctx context.Context, arg SaveSavedReportParams) (int64, error)
 	SessionUser(ctx context.Context, digest []byte) (string, error)

@@ -129,6 +129,30 @@ func TestIsolation(t *testing.T) {
 		t.Fatal("admin cross-team", code)
 	}
 	code, rows = report("one", 0)
+	for _, x := range rows {
+		if x.User != "one" {
+			t.Fatal("admin personal report leaked", x.User)
+		}
+	}
+	if code != 200 || len(rows) == 0 {
+		t.Fatal("admin personal report", code)
+	}
+	overview := func(actor string) (int, []analytics.Activity) {
+		r := httptest.NewRequest("GET", "/api/report?days=7&team=0&scope=all", nil)
+		w := httptest.NewRecorder()
+		a.report(w, r, actor)
+		var x struct{ Rows []analytics.Activity }
+		if w.Code == 200 {
+			if e := json.Unmarshal(w.Body.Bytes(), &x); e != nil {
+				t.Error(e)
+			}
+		}
+		return w.Code, x.Rows
+	}
+	if code, _ = overview("member"); code != 403 {
+		t.Fatal("member installation report", code)
+	}
+	code, rows = overview("one")
 	seen = map[string]bool{}
 	hidden := false
 	for _, x := range rows {
@@ -139,6 +163,22 @@ func TestIsolation(t *testing.T) {
 	}
 	if code != 200 || !seen["member"] || !seen["one"] || !seen["two"] || !seen["lead"] || !hidden {
 		t.Fatal("admin overview", code, seen, hidden)
+	}
+	w := httptest.NewRecorder()
+	a.changeAdmin(w, httptest.NewRequest("POST", "/", strings.NewReader(`{"action":"grant","username":"lead"}`)), "one")
+	if w.Code != 200 {
+		t.Fatal("grant admin", w.Code)
+	}
+	if !a.isAdmin(ctx, "lead") {
+		t.Fatal("granted admin missing")
+	}
+	if code, rows = overview("lead"); code != 200 || len(rows) == 0 {
+		t.Fatal("granted admin overview", code)
+	}
+	w = httptest.NewRecorder()
+	a.listAdmins(w, httptest.NewRequest("GET", "/", nil), "member")
+	if w.Code != 403 {
+		t.Fatal("member listed admins", w.Code)
 	}
 	code, rows = report("member", 0)
 	for _, x := range rows {
